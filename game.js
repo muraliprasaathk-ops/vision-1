@@ -30,6 +30,88 @@ let guards = [];
 let levelTimeRemaining = null;
 let totalScore = 0;
 let hadAlert = false;
+let stepSoundTimer = 0;
+
+// Web Audio API Sound & Ambient Music Manager (starts only after user interaction)
+const SoundManager = {
+  ctx: null,
+  enabled: true,
+  bgmInterval: null,
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume();
+    }
+  },
+
+  toggle() {
+    this.enabled = !this.enabled;
+    btnSoundToggle.textContent = `Sound: ${this.enabled ? "ON" : "OFF"}`;
+    if (!this.enabled) {
+      this.stopMusic();
+    } else if (gameState === "playing") {
+      this.startMusic();
+    }
+  },
+
+  playTone(freq, duration, type = "sine", volume = 0.08) {
+    if (!this.enabled || !this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  },
+
+  playStep(sneaking) {
+    this.playTone(sneaking ? 110 : 150, 0.05, "triangle", sneaking ? 0.02 : 0.04);
+  },
+
+  playAlert() {
+    this.playTone(520, 0.14, "sawtooth", 0.07);
+  },
+
+  playComplete() {
+    this.playTone(440, 0.15, "sine", 0.09);
+    setTimeout(() => this.playTone(554, 0.15, "sine", 0.09), 110);
+    setTimeout(() => this.playTone(659, 0.25, "sine", 0.1), 220);
+  },
+
+  playFail() {
+    this.playTone(260, 0.18, "sawtooth", 0.09);
+    setTimeout(() => this.playTone(170, 0.3, "sawtooth", 0.1), 160);
+  },
+
+  startMusic() {
+    if (!this.enabled || !this.ctx || this.bgmInterval) return;
+    const notes = [110, 130.81, 146.83, 130.81];
+    let idx = 0;
+    this.bgmInterval = setInterval(() => {
+      if (this.enabled && gameState === "playing") {
+        this.playTone(notes[idx % notes.length], 0.45, "sine", 0.03);
+        idx++;
+      }
+    }, 650);
+  },
+
+  stopMusic() {
+    if (this.bgmInterval) {
+      clearInterval(this.bgmInterval);
+      this.bgmInterval = null;
+    }
+  }
+};
 
 const OUTER_WALLS = [
   { x: 0, y: 0, w: canvas.width, h: WALL_THICKNESS },
@@ -270,6 +352,7 @@ const btnCloseInstructions = document.getElementById("btn-close-instructions");
 const btnCloseLevels = document.getElementById("btn-close-levels");
 const btnHudRestart = document.getElementById("btn-hud-restart");
 const btnHudMenu = document.getElementById("btn-hud-menu");
+const btnSoundToggle = document.getElementById("btn-sound-toggle");
 const btnDetectedRestart = document.getElementById("btn-detected-restart");
 const btnDetectedMenu = document.getElementById("btn-detected-menu");
 const btnNextLevel = document.getElementById("btn-next-level");
@@ -280,8 +363,10 @@ const levelOptionButtons = document.querySelectorAll(".level-option");
 // Level layouts are loaded dynamically via loadLevel(currentLevel)
 
 function startGame() {
+  SoundManager.init();
   gameState = "playing";
   loadLevel(currentLevel);
+  SoundManager.startMusic();
   mainMenu.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
@@ -307,6 +392,7 @@ function restartGame() {
 
 function showMenu() {
   gameState = "menu";
+  SoundManager.stopMusic();
   gameHud.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
@@ -331,6 +417,10 @@ btnStart.addEventListener("click", startGame);
 btnRestart.addEventListener("click", restartGame);
 btnHudRestart.addEventListener("click", restartGame);
 btnHudMenu.addEventListener("click", showMenu);
+btnSoundToggle.addEventListener("click", () => {
+  SoundManager.init();
+  SoundManager.toggle();
+});
 btnDetectedRestart.addEventListener("click", restartGame);
 btnDetectedMenu.addEventListener("click", showMenu);
 btnCompleteRestart.addEventListener("click", restartGame);
@@ -586,6 +676,7 @@ function updateStatusDisplay(anySpotting) {
 
 function triggerLoseState(title, message) {
   gameState = "detected";
+  SoundManager.playFail();
   hudWarningLabel.classList.add("hidden");
   detectedTitle.textContent = title;
   detectedSubtitle.textContent = message;
@@ -598,6 +689,9 @@ function checkDetection(dt) {
 
   for (const guard of guards) {
     if (isPlayerInVisionCone(guard)) {
+      if (guard.alertProgress === 0) {
+        SoundManager.playAlert();
+      }
       anySpotting = true;
       hadAlert = true;
       guard.alertProgress = Math.min(1, guard.alertProgress + dt / 0.65);
@@ -718,6 +812,11 @@ function update(dt) {
     player.angle = Math.atan2(moveY, moveX);
 
     movePlayerWithCollisions(moveX * activeSpeed * safeDt, moveY * activeSpeed * safeDt);
+    stepSoundTimer -= safeDt;
+    if (stepSoundTimer <= 0) {
+      SoundManager.playStep(player.sneaking);
+      stepSoundTimer = player.sneaking ? 0.36 : 0.24;
+    }
   }
 
   updateDangerFeedback();
@@ -731,6 +830,7 @@ function update(dt) {
     const levelScore = calculateScore(true);
     totalScore += levelScore;
     updateScoreDisplay();
+    SoundManager.playComplete();
     gameState = "complete";
     levelCompleteModal.classList.remove("hidden");
   }
