@@ -27,53 +27,23 @@ const player = {
   angle: 0
 };
 
-// Enemy guards with fixed patrol areas, viewing directions, rotation speeds, and observation intervals
+// Level 1: Two slowly rotating guards for beginner-friendly stealth training
 const GUARD_TEMPLATES = [
   {
-    waypoints: [
-      { x: 280, y: 90 },
-      { x: 280, y: 470 }
-    ],
-    speed: 95,
+    waypoints: [{ x: 380, y: 160 }],
+    speed: 0,
     initialAngle: Math.PI / 2,
     lookAngles: [Math.PI / 2, 0, Math.PI],
-    rotationSpeed: 2.2,
-    observationTime: 1.2
+    rotationSpeed: 1.1,
+    observationTime: 1.6
   },
   {
-    waypoints: [
-      { x: 380, y: 180 },
-      { x: 580, y: 180 }
-    ],
-    speed: 105,
-    initialAngle: 0,
-    lookAngles: [0, Math.PI / 2, Math.PI],
-    rotationSpeed: 3.0,
-    observationTime: 0.9
-  },
-  {
-    waypoints: [
-      { x: 580, y: 380 },
-      { x: 380, y: 380 }
-    ],
-    speed: 105,
-    initialAngle: Math.PI,
-    lookAngles: [Math.PI, -Math.PI / 2, 0],
-    rotationSpeed: 2.6,
-    observationTime: 1.1
-  },
-  {
-    waypoints: [
-      { x: 710, y: 100 },
-      { x: 880, y: 100 },
-      { x: 880, y: 460 },
-      { x: 710, y: 460 }
-    ],
-    speed: 115,
-    initialAngle: 0,
-    lookAngles: [0, Math.PI / 2, Math.PI, -Math.PI / 2],
-    rotationSpeed: 3.4,
-    observationTime: 0.75
+    waypoints: [{ x: 640, y: 390 }],
+    speed: 0,
+    initialAngle: -Math.PI / 2,
+    lookAngles: [-Math.PI / 2, Math.PI, 0],
+    rotationSpeed: 1.0,
+    observationTime: 1.8
   }
 ];
 
@@ -120,6 +90,7 @@ const mainMenu = document.getElementById("main-menu");
 const instructionsModal = document.getElementById("instructions-modal");
 const levelsModal = document.getElementById("levels-modal");
 const detectedModal = document.getElementById("detected-modal");
+const levelCompleteModal = document.getElementById("level-complete-modal");
 const gameHud = document.getElementById("game-hud");
 const selectedLevelLabel = document.getElementById("selected-level-label");
 const hudLevelLabel = document.getElementById("hud-level");
@@ -134,9 +105,14 @@ const btnHudRestart = document.getElementById("btn-hud-restart");
 const btnHudMenu = document.getElementById("btn-hud-menu");
 const btnDetectedRestart = document.getElementById("btn-detected-restart");
 const btnDetectedMenu = document.getElementById("btn-detected-menu");
+const btnNextLevel = document.getElementById("btn-next-level");
+const btnCompleteRestart = document.getElementById("btn-complete-restart");
+const btnCompleteMenu = document.getElementById("btn-complete-menu");
 const levelOptionButtons = document.querySelectorAll(".level-option");
 
-// Stealth-themed level layout: walls & pillars forming rooms and corridors
+// Level 1: Beginner-friendly stealth training environment
+const exitZone = { x: 860, y: 240, w: 60, h: 80 };
+
 const walls = [
   // Outer perimeter
   { x: 0, y: 0, w: canvas.width, h: WALL_THICKNESS },
@@ -144,30 +120,20 @@ const walls = [
   { x: 0, y: 0, w: WALL_THICKNESS, h: canvas.height },
   { x: canvas.width - WALL_THICKNESS, y: 0, w: WALL_THICKNESS, h: canvas.height },
 
-  // Left-side security room dividers (with corridor gaps)
-  { x: 200, y: WALL_THICKNESS, w: 20, h: 160 },
-  { x: 200, y: 260, w: 20, h: 160 },
-
-  // Central corridor / cover blocks
-  { x: 340, y: 120, w: 120, h: 24 },
-  { x: 340, y: 416, w: 120, h: 24 },
-  { x: 440, y: 220, w: 80, h: 120 },
-
-  // Right-side vault & patrol corridors
-  { x: 640, y: WALL_THICKNESS, w: 20, h: 140 },
-  { x: 640, y: 240, w: 20, h: 140 },
-  { x: 640, y: 440, w: 20, h: 100 },
-
-  // Upper & lower right cover pillars
-  { x: 760, y: 130, w: 80, h: 24 },
-  { x: 760, y: 406, w: 80, h: 24 }
+  // Basic training cover walls
+  { x: 240, y: 120, w: 24, h: 140 },
+  { x: 240, y: 340, w: 24, h: 120 },
+  { x: 480, y: 200, w: 120, h: 24 },
+  { x: 480, y: 336, w: 120, h: 24 },
+  { x: 720, y: 100, w: 24, h: 140 },
+  { x: 720, y: 320, w: 24, h: 140 }
 ];
 
 // Subtle floor zones to distinguish corridors and rooms
 const zones = [
-  { x: 20, y: 20, w: 180, h: 520, color: "#111720", label: "ENTRY" },
-  { x: 220, y: 20, w: 420, h: 520, color: "#0e131b", label: "" },
-  { x: 660, y: 20, w: 280, h: 520, color: "#111720", label: "VAULT" }
+  { x: 20, y: 20, w: 220, h: 520, color: "#111720", label: "ENTRY" },
+  { x: 240, y: 20, w: 480, h: 520, color: "#0e131b", label: "TRAINING HALL" },
+  { x: 720, y: 20, w: 220, h: 520, color: "#111720", label: "EXIT ZONE" }
 ];
 
 function resetPlayer() {
@@ -186,6 +152,7 @@ function startGame() {
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
   detectedModal.classList.add("hidden");
+  levelCompleteModal.classList.add("hidden");
   gameHud.classList.remove("hidden");
   hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
 }
@@ -194,7 +161,8 @@ function restartGame() {
   resetPlayer();
   resetGuards();
   detectedModal.classList.add("hidden");
-  if (gameState === "playing" || gameState === "detected") {
+  levelCompleteModal.classList.add("hidden");
+  if (gameState === "playing" || gameState === "detected" || gameState === "complete") {
     gameState = "playing";
     hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
   } else {
@@ -208,6 +176,7 @@ function showMenu() {
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
   detectedModal.classList.add("hidden");
+  levelCompleteModal.classList.add("hidden");
   mainMenu.classList.remove("hidden");
 }
 
@@ -228,6 +197,13 @@ btnHudRestart.addEventListener("click", restartGame);
 btnHudMenu.addEventListener("click", showMenu);
 btnDetectedRestart.addEventListener("click", restartGame);
 btnDetectedMenu.addEventListener("click", showMenu);
+btnCompleteRestart.addEventListener("click", restartGame);
+btnCompleteMenu.addEventListener("click", showMenu);
+btnNextLevel.addEventListener("click", () => {
+  const next = currentLevel < 3 ? currentLevel + 1 : 1;
+  selectLevel(next);
+  startGame();
+});
 
 btnInstructions.addEventListener("click", () => {
   mainMenu.classList.add("hidden");
@@ -467,6 +443,14 @@ function update(dt) {
 
   updateDangerFeedback();
   checkDetection();
+
+  if (
+    gameState === "playing" &&
+    circleIntersectsRect(player.x, player.y, player.radius, exitZone)
+  ) {
+    gameState = "complete";
+    levelCompleteModal.classList.remove("hidden");
+  }
 }
 
 function drawFloor() {
@@ -499,6 +483,25 @@ function drawFloor() {
     ctx.lineTo(canvas.width - WALL_THICKNESS, y + 0.5);
   }
   ctx.stroke();
+}
+
+function drawExitZone() {
+  ctx.save();
+  ctx.fillStyle = "rgba(34, 197, 94, 0.16)";
+  ctx.fillRect(exitZone.x, exitZone.y, exitZone.w, exitZone.h);
+
+  ctx.strokeStyle = "#4ade80";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.strokeRect(exitZone.x, exitZone.y, exitZone.w, exitZone.h);
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#86efac";
+  ctx.font = "700 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("EXIT", exitZone.x + exitZone.w / 2, exitZone.y + exitZone.h / 2);
+  ctx.restore();
 }
 
 function drawWalls() {
@@ -693,8 +696,9 @@ function drawGuards() {
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawFloor();
+  drawExitZone();
   drawWalls();
-  if (gameState === "playing" || gameState === "detected") {
+  if (gameState === "playing" || gameState === "detected" || gameState === "complete") {
     drawVisionCones();
     drawGuards();
     drawPlayer();
