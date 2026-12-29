@@ -99,6 +99,18 @@
         <button id="btn-hud-menu" class="btn btn-small">Menu</button>
       </div>
     </div>
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls" class="mobile-controls hidden">
+      <div class="dpad">
+        <button class="touch-btn dpad-up" data-key="w" aria-label="Move Up">▲</button>
+        <div class="dpad-mid">
+          <button class="touch-btn dpad-left" data-key="a" aria-label="Move Left">◀</button>
+          <button class="touch-btn dpad-down" data-key="s" aria-label="Move Down">▼</button>
+          <button class="touch-btn dpad-right" data-key="d" aria-label="Move Right">▶</button>
+        </div>
+      </div>
+      <button id="btn-touch-sneak" class="touch-btn touch-sneak" data-key="shift">SNEAK</button>
+    </div>
   </div>
   <script src="game.js"></script>
 </body>

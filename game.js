@@ -353,6 +353,8 @@ const btnCloseLevels = document.getElementById("btn-close-levels");
 const btnHudRestart = document.getElementById("btn-hud-restart");
 const btnHudMenu = document.getElementById("btn-hud-menu");
 const btnSoundToggle = document.getElementById("btn-sound-toggle");
+const mobileControls = document.getElementById("mobile-controls");
+const touchButtons = document.querySelectorAll(".touch-btn");
 const btnDetectedRestart = document.getElementById("btn-detected-restart");
 const btnDetectedMenu = document.getElementById("btn-detected-menu");
 const btnNextLevel = document.getElementById("btn-next-level");
@@ -373,6 +375,7 @@ function startGame() {
   detectedModal.classList.add("hidden");
   levelCompleteModal.classList.add("hidden");
   gameHud.classList.remove("hidden");
+  mobileControls.classList.remove("hidden");
   hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
   hudObjectiveLabel.textContent = LEVEL_OBJECTIVES[currentLevel];
 }
@@ -394,6 +397,7 @@ function showMenu() {
   gameState = "menu";
   SoundManager.stopMusic();
   gameHud.classList.add("hidden");
+  mobileControls.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
   detectedModal.classList.add("hidden");
@@ -420,6 +424,29 @@ btnHudMenu.addEventListener("click", showMenu);
 btnSoundToggle.addEventListener("click", () => {
   SoundManager.init();
   SoundManager.toggle();
+});
+
+// Mobile touch controls
+touchButtons.forEach((btn) => {
+  const key = btn.dataset.key;
+  const press = (e) => {
+    e.preventDefault();
+    SoundManager.init();
+    keys[key] = true;
+    btn.classList.add("pressed");
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[key] = false;
+    btn.classList.remove("pressed");
+  };
+
+  btn.addEventListener("touchstart", press, { passive: false });
+  btn.addEventListener("touchend", release, { passive: false });
+  btn.addEventListener("touchcancel", release, { passive: false });
+  btn.addEventListener("mousedown", press);
+  btn.addEventListener("mouseup", release);
+  btn.addEventListener("mouseleave", release);
 });
 btnDetectedRestart.addEventListener("click", restartGame);
 btnDetectedMenu.addEventListener("click", showMenu);

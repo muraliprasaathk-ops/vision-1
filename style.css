@@ -284,6 +284,69 @@ kbd {
   }
 }
 
+/* Mobile Touch Controls */
+.mobile-controls {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.dpad-mid {
+  display: flex;
+  gap: 6px;
+}
+
+.touch-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(17, 23, 32, 0.78);
+  color: #e0f2fe;
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+}
+
+.touch-btn:active,
+.touch-btn.pressed {
+  background: rgba(2, 132, 199, 0.75);
+  border-color: #7dd3fc;
+}
+
+.touch-sneak {
+  width: 78px;
+  height: 54px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .mobile-controls {
+    opacity: 0.55;
+  }
+}
+
 .hud-actions {
   display: flex;
   gap: 8px;
