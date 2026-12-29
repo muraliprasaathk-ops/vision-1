@@ -32,6 +32,61 @@ let totalScore = 0;
 let hadAlert = false;
 let stepSoundTimer = 0;
 
+// Persistent Save & Achievement System
+const SAVE_KEY = "vision_cones_save_v1";
+const ACHIEVEMENTS = {
+  shadow_walker: "Shadow Walker",
+  perfect_escape: "Perfect Escape",
+  master_of_stealth: "Master of Stealth"
+};
+
+let saveData = {
+  highScore: 0,
+  completedLevels: [],
+  achievements: []
+};
+
+function loadSaveData() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      saveData = {
+        highScore: Number(parsed.highScore) || 0,
+        completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
+        achievements: Array.isArray(parsed.achievements) ? parsed.achievements : []
+      };
+    }
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+  updateSaveSummary();
+}
+
+function persistSaveData() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch {
+    // Ignore storage errors
+  }
+  updateSaveSummary();
+}
+
+function unlockAchievement(id) {
+  if (!saveData.achievements.includes(id)) {
+    saveData.achievements.push(id);
+  }
+}
+
+function updateSaveSummary() {
+  if (saveSummaryLabel) {
+    const totalAch = Object.keys(ACHIEVEMENTS).length;
+    saveSummaryLabel.textContent = `High Score: ${saveData.highScore} | Achievements: ${saveData.achievements.length}/${totalAch}`;
+  }
+}
+
+loadSaveData();
+
 // Web Audio API Sound & Ambient Music Manager (starts only after user interaction)
 const SoundManager = {
   ctx: null,
@@ -334,6 +389,7 @@ const detectedModal = document.getElementById("detected-modal");
 const levelCompleteModal = document.getElementById("level-complete-modal");
 const gameHud = document.getElementById("game-hud");
 const selectedLevelLabel = document.getElementById("selected-level-label");
+const saveSummaryLabel = document.getElementById("save-summary");
 const hudLevelLabel = document.getElementById("hud-level");
 const hudObjectiveLabel = document.getElementById("hud-objective");
 const hudScoreLabel = document.getElementById("hud-score");
@@ -856,6 +912,25 @@ function update(dt) {
   ) {
     const levelScore = calculateScore(true);
     totalScore += levelScore;
+    if (totalScore > saveData.highScore) {
+      saveData.highScore = totalScore;
+    }
+    if (!saveData.completedLevels.includes(currentLevel)) {
+      saveData.completedLevels.push(currentLevel);
+    }
+    if (!hadAlert) {
+      unlockAchievement("shadow_walker");
+    }
+    if (currentLevel === 2 && levelTimeRemaining !== null && levelTimeRemaining >= 45) {
+      unlockAchievement("perfect_escape");
+    }
+    if (
+      (saveData.completedLevels.includes(1) && saveData.completedLevels.includes(2)) ||
+      saveData.highScore >= 1500
+    ) {
+      unlockAchievement("master_of_stealth");
+    }
+    persistSaveData();
     updateScoreDisplay();
     SoundManager.playComplete();
     gameState = "complete";
