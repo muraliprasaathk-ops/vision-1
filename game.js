@@ -97,41 +97,47 @@ const LEVEL_CONFIGS = {
     ],
     guards: [
       {
-        // Guard 1: Vertical corridor patroller in West/Central hall
-        waypoints: [
-          { x: 260, y: 180 },
-          { x: 260, y: 470 }
-        ],
-        speed: 95,
+        // Guard 1: Stationary rotating lookout at West/Central junction
+        waypoints: [{ x: 260, y: 310 }],
+        speed: 0,
         initialAngle: Math.PI / 2,
-        lookAngles: [Math.PI / 2, 0, Math.PI],
-        rotationSpeed: 2.2,
-        observationTime: 1.0
+        lookAngles: [Math.PI / 2, 0, -Math.PI / 2, Math.PI],
+        rotationSpeed: 1.6,
+        observationTime: 1.3
       },
       {
-        // Guard 2: Horizontal patroller in Central Security Wing
+        // Guard 2: Fast horizontal patroller in Central Security Wing
         waypoints: [
-          { x: 420, y: 290 },
-          { x: 620, y: 290 }
+          { x: 400, y: 290 },
+          { x: 630, y: 290 }
         ],
-        speed: 110,
+        speed: 120,
         initialAngle: 0,
-        lookAngles: [0, Math.PI / 2, Math.PI, -Math.PI / 2],
-        rotationSpeed: 2.8,
-        observationTime: 0.85
+        lookAngles: [0, Math.PI / 2, Math.PI],
+        rotationSpeed: 3.1,
+        observationTime: 0.7
       },
       {
-        // Guard 3: L-shaped patrol guarding the North Exit approach
+        // Guard 3: L-shaped patrol guarding the lower-right corridor
         waypoints: [
           { x: 750, y: 480 },
           { x: 750, y: 210 },
           { x: 880, y: 210 }
         ],
-        speed: 105,
+        speed: 100,
         initialAngle: -Math.PI / 2,
         lookAngles: [-Math.PI / 2, Math.PI, 0],
-        rotationSpeed: 2.5,
-        observationTime: 0.95
+        rotationSpeed: 2.4,
+        observationTime: 1.15
+      },
+      {
+        // Guard 4: Stationary rotating sentry watching the North Exit approach
+        waypoints: [{ x: 760, y: 95 }],
+        speed: 0,
+        initialAngle: Math.PI,
+        lookAngles: [Math.PI, Math.PI / 2, 0],
+        rotationSpeed: 1.9,
+        observationTime: 1.4
       }
     ],
     blockers: [
