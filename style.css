@@ -19,15 +19,18 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 12px;
+  width: 100vw;
+  height: 100vh;
+  padding: 16px;
 }
 
 #gameCanvas {
-  background-color: #161b22;
-  border: 2px solid #30363d;
+  background-color: #0b0f14;
+  border: 2px solid #26303d;
   border-radius: 6px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
   display: block;
-  max-width: 100%;
+  width: min(100%, calc((100vh - 32px) * (960 / 560)));
   height: auto;
+  aspect-ratio: 960 / 560;
 }
