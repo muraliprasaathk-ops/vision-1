@@ -198,6 +198,7 @@ function loadLevel(level) {
     timer: template.observationTime * 0.5,
     visionRange: 210,
     visionSpread: Math.PI / 3,
+    alertProgress: 0, // 0..1 detection meter
     waypoints: template.waypoints,
     targetIndex: template.waypoints.length > 1 ? 1 : 0
   }));
@@ -250,6 +251,7 @@ const selectedLevelLabel = document.getElementById("selected-level-label");
 const hudLevelLabel = document.getElementById("hud-level");
 const hudObjectiveLabel = document.getElementById("hud-objective");
 const hudTimerLabel = document.getElementById("hud-timer");
+const hudWarningLabel = document.getElementById("hud-warning");
 const detectedTitle = detectedModal.querySelector(".modal-title");
 const detectedSubtitle = detectedModal.querySelector(".game-subtitle");
 
@@ -543,13 +545,24 @@ function triggerLoseState(title, message) {
   detectedModal.classList.remove("hidden");
 }
 
-function checkDetection() {
+function checkDetection(dt) {
+  let anySpotting = false;
+
   for (const guard of guards) {
     if (isPlayerInVisionCone(guard)) {
-      triggerLoseState("DETECTED", "A guard spotted you in their vision cone.");
-      return;
+      anySpotting = true;
+      guard.alertProgress = Math.min(1, guard.alertProgress + dt / 0.65);
+      if (guard.alertProgress >= 1) {
+        hudWarningLabel.classList.add("hidden");
+        triggerLoseState("DETECTED", "A guard spotted you in their vision cone.");
+        return;
+      }
+    } else {
+      guard.alertProgress = Math.max(0, guard.alertProgress - dt / 0.9);
     }
   }
+
+  hudWarningLabel.classList.toggle("hidden", !anySpotting);
 }
 
 function movePlayerWithCollisions(dx, dy) {
@@ -658,7 +671,7 @@ function update(dt) {
   }
 
   updateDangerFeedback();
-  checkDetection();
+  checkDetection(safeDt);
 
   if (
     gameState === "playing" &&
@@ -935,6 +948,38 @@ function drawGuards() {
     ctx.fillRect(4, -5, 8, 10);
 
     ctx.restore();
+
+    // Detection alert symbol (? -> !) above guard
+    if (guard.alertProgress > 0.02) {
+      ctx.save();
+      const iconY = guard.y - guard.radius - 16;
+      const isHigh = guard.alertProgress > 0.6;
+
+      ctx.beginPath();
+      ctx.arc(guard.x, iconY, 10, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(11, 15, 20, 0.85)";
+      ctx.fill();
+
+      // Progress arc
+      ctx.beginPath();
+      ctx.arc(
+        guard.x,
+        iconY,
+        10,
+        -Math.PI / 2,
+        -Math.PI / 2 + Math.PI * 2 * guard.alertProgress
+      );
+      ctx.strokeStyle = isHigh ? "#ef4444" : "#fbbf24";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = isHigh ? "#fca5a5" : "#fde047";
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isHigh ? "!" : "?", guard.x, iconY + 0.5);
+      ctx.restore();
+    }
   }
 }
 
