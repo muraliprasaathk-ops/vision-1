@@ -212,6 +212,28 @@ kbd {
   border-color: rgba(74, 222, 128, 0.3);
 }
 
+.hud-timer {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #e6edf3;
+  background: rgba(11, 15, 20, 0.85);
+  padding: 6px 14px;
+  border: 1px solid #303b4a;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-timer.warning {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+.hud-timer.danger {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.65);
+}
+
 .hud-actions {
   display: flex;
   gap: 8px;

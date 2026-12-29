@@ -27,6 +27,7 @@ let zones = [];
 let exitZone = { x: 860, y: 240, w: 60, h: 80 };
 let playerStart = { x: 100, y: 280 };
 let guards = [];
+let levelTimeRemaining = null;
 
 const OUTER_WALLS = [
   { x: 0, y: 0, w: canvas.width, h: WALL_THICKNESS },
@@ -73,6 +74,7 @@ const LEVEL_CONFIGS = {
     ]
   },
   2: {
+    timeLimit: 95,
     playerStart: { x: 80, y: 480 },
     exitZone: { x: 860, y: 50, w: 60, h: 70 },
     walls: [
@@ -179,6 +181,8 @@ function loadLevel(level) {
     ...b,
     dir: 1
   }));
+  levelTimeRemaining = typeof config.timeLimit === "number" ? config.timeLimit : null;
+  updateTimerDisplay();
   guards = config.guards.map((template) => ({
     x: template.waypoints[0].x,
     y: template.waypoints[0].y,
@@ -245,6 +249,9 @@ const gameHud = document.getElementById("game-hud");
 const selectedLevelLabel = document.getElementById("selected-level-label");
 const hudLevelLabel = document.getElementById("hud-level");
 const hudObjectiveLabel = document.getElementById("hud-objective");
+const hudTimerLabel = document.getElementById("hud-timer");
+const detectedTitle = detectedModal.querySelector(".modal-title");
+const detectedSubtitle = detectedModal.querySelector(".game-subtitle");
 
 const btnStart = document.getElementById("btn-start");
 const btnLevels = document.getElementById("btn-levels");
@@ -506,11 +513,40 @@ function updateDangerFeedback() {
   player.dangerLevel = maxDanger;
 }
 
+function formatTime(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function updateTimerDisplay() {
+  if (levelTimeRemaining === null) {
+    hudTimerLabel.classList.add("hidden");
+    hudTimerLabel.classList.remove("warning", "danger");
+    return;
+  }
+
+  hudTimerLabel.classList.remove("hidden", "warning", "danger");
+  hudTimerLabel.textContent = `TIME: ${formatTime(levelTimeRemaining)}`;
+  if (levelTimeRemaining <= 15) {
+    hudTimerLabel.classList.add("danger");
+  } else if (levelTimeRemaining <= 30) {
+    hudTimerLabel.classList.add("warning");
+  }
+}
+
+function triggerLoseState(title, message) {
+  gameState = "detected";
+  detectedTitle.textContent = title;
+  detectedSubtitle.textContent = message;
+  detectedModal.classList.remove("hidden");
+}
+
 function checkDetection() {
   for (const guard of guards) {
     if (isPlayerInVisionCone(guard)) {
-      gameState = "detected";
-      detectedModal.classList.remove("hidden");
+      triggerLoseState("DETECTED", "A guard spotted you in their vision cone.");
       return;
     }
   }
@@ -587,6 +623,17 @@ function update(dt) {
   }
 
   const safeDt = Math.min(dt, 0.05);
+
+  if (levelTimeRemaining !== null) {
+    levelTimeRemaining -= safeDt;
+    updateTimerDisplay();
+    if (levelTimeRemaining <= 0) {
+      levelTimeRemaining = 0;
+      triggerLoseState("TIME EXPIRED", "You ran out of time before reaching the exit.");
+      return;
+    }
+  }
+
   updateBlockers(safeDt);
   updateGuards(safeDt);
 
