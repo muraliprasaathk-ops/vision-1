@@ -255,6 +255,7 @@ const selectedLevelLabel = document.getElementById("selected-level-label");
 const hudLevelLabel = document.getElementById("hud-level");
 const hudObjectiveLabel = document.getElementById("hud-objective");
 const hudScoreLabel = document.getElementById("hud-score");
+const hudStatusLabel = document.getElementById("hud-status");
 const hudTimerLabel = document.getElementById("hud-timer");
 const hudWarningLabel = document.getElementById("hud-warning");
 const detectedTitle = detectedModal.querySelector(".modal-title");
@@ -556,8 +557,31 @@ function calculateScore(completed) {
 }
 
 function updateScoreDisplay() {
+  const startDist = Math.hypot(exitZone.x - playerStart.x, exitZone.y - playerStart.y);
+  const currentDist = Math.hypot(exitZone.x - player.x, exitZone.y - player.y);
+  const progressPct =
+    startDist > 0 ? Math.round(Math.max(0, Math.min(1, 1 - currentDist / startDist)) * 100) : 0;
+
+  hudObjectiveLabel.textContent = `${LEVEL_OBJECTIVES[currentLevel]} (${progressPct}%)`;
   const currentScore = calculateScore(false);
   hudScoreLabel.textContent = `Score: ${currentScore} | Total: ${totalScore}`;
+}
+
+function updateStatusDisplay(anySpotting) {
+  hudStatusLabel.classList.remove("clear", "stealth", "caution", "alert");
+  if (anySpotting) {
+    hudStatusLabel.textContent = "Status: ALERT";
+    hudStatusLabel.classList.add("alert");
+  } else if (player.dangerLevel > 0.15) {
+    hudStatusLabel.textContent = "Status: CAUTION";
+    hudStatusLabel.classList.add("caution");
+  } else if (player.sneaking) {
+    hudStatusLabel.textContent = "Status: STEALTH";
+    hudStatusLabel.classList.add("stealth");
+  } else {
+    hudStatusLabel.textContent = "Status: CLEAR";
+    hudStatusLabel.classList.add("clear");
+  }
 }
 
 function triggerLoseState(title, message) {
@@ -588,6 +612,7 @@ function checkDetection(dt) {
   }
 
   hudWarningLabel.classList.toggle("hidden", !anySpotting);
+  updateStatusDisplay(anySpotting);
 }
 
 function movePlayerWithCollisions(dx, dy) {
