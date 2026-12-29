@@ -21,6 +21,9 @@ const player = {
   y: PLAYER_START.y,
   radius: 14,
   speed: 220,
+  sneakSpeed: 120,
+  sneaking: false,
+  dangerLevel: 0, // 0 = clear, 0..1 = approaching vision cone
   angle: 0
 };
 
@@ -171,6 +174,8 @@ function resetPlayer() {
   player.x = PLAYER_START.x;
   player.y = PLAYER_START.y;
   player.angle = 0;
+  player.sneaking = false;
+  player.dangerLevel = 0;
 }
 
 function startGame() {
@@ -369,6 +374,31 @@ function isPlayerInVisionCone(guard) {
   return hasLineOfSight(guard.x, guard.y, player.x, player.y);
 }
 
+function updateDangerFeedback() {
+  let maxDanger = 0;
+
+  for (const guard of guards) {
+    const dx = player.x - guard.x;
+    const dy = player.y - guard.y;
+    const dist = Math.hypot(dx, dy);
+    const warnDist = guard.visionRange + 65;
+
+    if (dist <= warnDist) {
+      const angleToPlayer = Math.atan2(dy, dx);
+      const angleDiff = Math.abs(normalizeAngle(angleToPlayer - guard.angle));
+      const warnSpread = guard.visionSpread / 2 + 0.35;
+
+      if (angleDiff <= warnSpread && hasLineOfSight(guard.x, guard.y, player.x, player.y)) {
+        const distFactor = 1 - Math.max(0, (dist - guard.visionRange) / 65);
+        const angleFactor = 1 - Math.max(0, (angleDiff - guard.visionSpread / 2) / 0.35);
+        maxDanger = Math.max(maxDanger, Math.min(1, distFactor * angleFactor));
+      }
+    }
+  }
+
+  player.dangerLevel = maxDanger;
+}
+
 function checkDetection() {
   for (const guard of guards) {
     if (isPlayerInVisionCone(guard)) {
@@ -386,6 +416,9 @@ function update(dt) {
 
   updateGuards(dt);
 
+  player.sneaking = Boolean(keys["shift"]);
+  const activeSpeed = player.sneaking ? player.sneakSpeed : player.speed;
+
   let moveX = 0;
   let moveY = 0;
 
@@ -400,8 +433,8 @@ function update(dt) {
     moveY /= length;
     player.angle = Math.atan2(moveY, moveX);
 
-    const stepX = moveX * player.speed * dt;
-    const stepY = moveY * player.speed * dt;
+    const stepX = moveX * activeSpeed * dt;
+    const stepY = moveY * activeSpeed * dt;
 
     // Resolve X axis
     const nextX = Math.max(
@@ -422,6 +455,7 @@ function update(dt) {
     }
   }
 
+  updateDangerFeedback();
   checkDetection();
 }
 
@@ -471,18 +505,41 @@ function drawWalls() {
 function drawPlayer() {
   ctx.save();
   ctx.translate(player.x, player.y);
+
+  // Proximity warning ring when approaching a guard's vision cone
+  if (player.dangerLevel > 0.05) {
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius + 9, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(251, 191, 36, ${0.25 + player.dangerLevel * 0.65})`;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // Stealth mode indicator ring
+  if (player.sneaking) {
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius + 5, 0, Math.PI * 2);
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   ctx.rotate(player.angle);
 
   // Subtle stealth glow
   ctx.beginPath();
   ctx.arc(0, 0, player.radius + 4, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+  ctx.fillStyle = player.sneaking
+    ? "rgba(56, 189, 248, 0.1)"
+    : "rgba(56, 189, 248, 0.18)";
   ctx.fill();
 
   // Main body
   ctx.beginPath();
   ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
-  ctx.fillStyle = "#38bdf8";
+  ctx.fillStyle = player.sneaking ? "#0284c7" : "#38bdf8";
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = "#e0f2fe";
