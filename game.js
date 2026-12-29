@@ -71,6 +71,8 @@ function resetGuards() {
     radius: 15,
     speed: template.speed,
     angle: template.initialAngle,
+    visionRange: 210,
+    visionSpread: Math.PI / 3, // 60-degree fan
     waypoints: template.waypoints,
     targetIndex: 1
   }));
@@ -377,6 +379,96 @@ function drawPlayer() {
   ctx.restore();
 }
 
+function rayRectIntersection(ox, oy, dx, dy, maxDist, rect) {
+  let tMin = 0;
+  let tMax = maxDist;
+
+  if (Math.abs(dx) < 1e-8) {
+    if (ox < rect.x || ox > rect.x + rect.w) return maxDist;
+  } else {
+    const invD = 1 / dx;
+    let t1 = (rect.x - ox) * invD;
+    let t2 = (rect.x + rect.w - ox) * invD;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tMin = Math.max(tMin, t1);
+    tMax = Math.min(tMax, t2);
+    if (tMin > tMax) return maxDist;
+  }
+
+  if (Math.abs(dy) < 1e-8) {
+    if (oy < rect.y || oy > rect.y + rect.h) return maxDist;
+  } else {
+    const invD = 1 / dy;
+    let t1 = (rect.y - oy) * invD;
+    let t2 = (rect.y + rect.h - oy) * invD;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tMin = Math.max(tMin, t1);
+    tMax = Math.min(tMax, t2);
+    if (tMin > tMax) return maxDist;
+  }
+
+  return tMin >= 0 && tMin < maxDist ? tMin : maxDist;
+}
+
+function castVisionRay(ox, oy, angle, maxDist) {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  let closest = maxDist;
+
+  for (const wall of walls) {
+    const dist = rayRectIntersection(ox, oy, dx, dy, closest, wall);
+    if (dist < closest) {
+      closest = dist;
+    }
+  }
+
+  return {
+    x: ox + dx * closest,
+    y: oy + dy * closest
+  };
+}
+
+function drawVisionCones() {
+  const rayCount = 36;
+
+  for (const guard of guards) {
+    const startAngle = guard.angle - guard.visionSpread / 2;
+    const endAngle = guard.angle + guard.visionSpread / 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(guard.x, guard.y);
+
+    for (let i = 0; i <= rayCount; i++) {
+      const rayAngle = startAngle + (endAngle - startAngle) * (i / rayCount);
+      const hit = castVisionRay(guard.x, guard.y, rayAngle, guard.visionRange);
+      ctx.lineTo(hit.x, hit.y);
+    }
+
+    ctx.closePath();
+
+    const gradient = ctx.createRadialGradient(
+      guard.x,
+      guard.y,
+      10,
+      guard.x,
+      guard.y,
+      guard.visionRange
+    );
+    gradient.addColorStop(0, "rgba(251, 191, 36, 0.38)");
+    gradient.addColorStop(0.65, "rgba(239, 68, 68, 0.22)");
+    gradient.addColorStop(1, "rgba(239, 68, 68, 0.04)");
+
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawGuards() {
   for (const guard of guards) {
     ctx.save();
@@ -415,6 +507,7 @@ function render() {
   drawFloor();
   drawWalls();
   if (gameState === "playing") {
+    drawVisionCones();
     drawGuards();
     drawPlayer();
   }
