@@ -4,6 +4,34 @@ const ctx = canvas.getContext("2d");
 const TILE_SIZE = 40;
 const WALL_THICKNESS = 20;
 
+const LEVEL_NAMES = {
+  1: "Level 1 — Entryway",
+  2: "Level 2 — Security Wing",
+  3: "Level 3 — The Vault"
+};
+
+let gameState = "menu"; // "menu" | "playing"
+let currentLevel = 1;
+let lastTime = 0;
+
+// UI Elements
+const mainMenu = document.getElementById("main-menu");
+const instructionsModal = document.getElementById("instructions-modal");
+const levelsModal = document.getElementById("levels-modal");
+const gameHud = document.getElementById("game-hud");
+const selectedLevelLabel = document.getElementById("selected-level-label");
+const hudLevelLabel = document.getElementById("hud-level");
+
+const btnStart = document.getElementById("btn-start");
+const btnLevels = document.getElementById("btn-levels");
+const btnInstructions = document.getElementById("btn-instructions");
+const btnRestart = document.getElementById("btn-restart");
+const btnCloseInstructions = document.getElementById("btn-close-instructions");
+const btnCloseLevels = document.getElementById("btn-close-levels");
+const btnHudRestart = document.getElementById("btn-hud-restart");
+const btnHudMenu = document.getElementById("btn-hud-menu");
+const levelOptionButtons = document.querySelectorAll(".level-option");
+
 // Stealth-themed level layout: walls & pillars forming rooms and corridors
 const walls = [
   // Outer perimeter
@@ -38,9 +66,80 @@ const zones = [
   { x: 660, y: 20, w: 280, h: 520, color: "#111720", label: "VAULT" }
 ];
 
-let lastTime = 0;
+function startGame() {
+  gameState = "playing";
+  mainMenu.classList.add("hidden");
+  instructionsModal.classList.add("hidden");
+  levelsModal.classList.add("hidden");
+  gameHud.classList.remove("hidden");
+  hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
+}
+
+function restartGame() {
+  // Reset level state (player/guards will be reset here in later phases)
+  if (gameState === "playing") {
+    hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
+  } else {
+    startGame();
+  }
+}
+
+function showMenu() {
+  gameState = "menu";
+  gameHud.classList.add("hidden");
+  instructionsModal.classList.add("hidden");
+  levelsModal.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+}
+
+function selectLevel(level) {
+  currentLevel = Number(level);
+  selectedLevelLabel.textContent = `Selected: ${LEVEL_NAMES[currentLevel]}`;
+  hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
+
+  levelOptionButtons.forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.level) === currentLevel);
+  });
+}
+
+// Button Event Listeners
+btnStart.addEventListener("click", startGame);
+btnRestart.addEventListener("click", restartGame);
+btnHudRestart.addEventListener("click", restartGame);
+btnHudMenu.addEventListener("click", showMenu);
+
+btnInstructions.addEventListener("click", () => {
+  mainMenu.classList.add("hidden");
+  instructionsModal.classList.remove("hidden");
+});
+
+btnCloseInstructions.addEventListener("click", () => {
+  instructionsModal.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+});
+
+btnLevels.addEventListener("click", () => {
+  mainMenu.classList.add("hidden");
+  levelsModal.classList.remove("hidden");
+});
+
+btnCloseLevels.addEventListener("click", () => {
+  levelsModal.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+});
+
+levelOptionButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    selectLevel(btn.dataset.level);
+    levelsModal.classList.add("hidden");
+    mainMenu.classList.remove("hidden");
+  });
+});
 
 function update(dt) {
+  if (gameState !== "playing") {
+    return;
+  }
   void dt;
 }
 
@@ -78,11 +177,9 @@ function drawFloor() {
 
 function drawWalls() {
   for (const wall of walls) {
-    // Wall body
     ctx.fillStyle = "#1f2937";
     ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
 
-    // Top/left highlight for subtle depth
     ctx.strokeStyle = "#374151";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(wall.x + 0.75, wall.y + 0.75, wall.w - 1.5, wall.h - 1.5);

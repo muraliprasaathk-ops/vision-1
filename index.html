@@ -9,6 +9,60 @@
 <body>
   <div id="game-container">
     <canvas id="gameCanvas" width="960" height="560"></canvas>
+
+    <!-- Main Menu Overlay -->
+    <div id="main-menu" class="overlay">
+      <div class="menu-card">
+        <div class="menu-badge">STEALTH PROTOCOL</div>
+        <h1 class="game-title">VISION CONES</h1>
+        <p class="game-subtitle">Stay out of sight. Reach the vault.</p>
+
+        <div class="menu-buttons">
+          <button id="btn-start" class="btn btn-primary">Start Game</button>
+          <button id="btn-levels" class="btn">Level Selection</button>
+          <button id="btn-instructions" class="btn">Instructions</button>
+          <button id="btn-restart" class="btn btn-secondary">Restart</button>
+        </div>
+
+        <div id="selected-level-label" class="level-indicator">Selected: Level 1 — Entryway</div>
+      </div>
+    </div>
+
+    <!-- Instructions Modal -->
+    <div id="instructions-modal" class="overlay hidden">
+      <div class="menu-card modal-card">
+        <h2 class="modal-title">INSTRUCTIONS</h2>
+        <ul class="instructions-list">
+          <li><strong>Move:</strong> Use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>Arrow Keys</kbd> to navigate corridors.</li>
+          <li><strong>Stealth:</strong> Avoid enemy vision cones. Walls block line of sight.</li>
+          <li><strong>Objective:</strong> Infiltrate the facility and reach the Vault zone undetected.</li>
+          <li><strong>Controls:</strong> Press <kbd>R</kbd> anytime to restart the current level.</li>
+        </ul>
+        <button id="btn-close-instructions" class="btn btn-primary">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Level Selection Modal -->
+    <div id="levels-modal" class="overlay hidden">
+      <div class="menu-card modal-card">
+        <h2 class="modal-title">LEVEL SELECTION</h2>
+        <div class="level-list">
+          <button class="btn level-option active" data-level="1">Level 1 — Entryway</button>
+          <button class="btn level-option" data-level="2">Level 2 — Security Wing</button>
+          <button class="btn level-option" data-level="3">Level 3 — The Vault</button>
+        </div>
+        <button id="btn-close-levels" class="btn btn-secondary">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="game-hud" class="hud hidden">
+      <span id="hud-level">Level 1 — Entryway</span>
+      <div class="hud-actions">
+        <button id="btn-hud-restart" class="btn btn-small">Restart</button>
+        <button id="btn-hud-menu" class="btn btn-small">Menu</button>
+      </div>
+    </div>
   </div>
   <script src="game.js"></script>
 </body>
