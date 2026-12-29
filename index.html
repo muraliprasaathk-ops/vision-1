@@ -55,6 +55,19 @@
       </div>
     </div>
 
+    <!-- Detected / Game Over Modal -->
+    <div id="detected-modal" class="overlay hidden">
+      <div class="menu-card modal-card">
+        <div class="menu-badge" style="color: #f87171; border-color: rgba(248, 113, 113, 0.35); background: rgba(239, 68, 68, 0.12);">ALERT TRIGGERED</div>
+        <h2 class="modal-title" style="color: #fca5a5;">DETECTED</h2>
+        <p class="game-subtitle">A guard spotted you in their vision cone.</p>
+        <div class="menu-buttons">
+          <button id="btn-detected-restart" class="btn btn-primary">Restart Level</button>
+          <button id="btn-detected-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
     <!-- In-Game HUD -->
     <div id="game-hud" class="hud hidden">
       <span id="hud-level">Level 1 — Entryway</span>

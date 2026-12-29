@@ -97,6 +97,7 @@ window.addEventListener("keyup", (e) => {
 const mainMenu = document.getElementById("main-menu");
 const instructionsModal = document.getElementById("instructions-modal");
 const levelsModal = document.getElementById("levels-modal");
+const detectedModal = document.getElementById("detected-modal");
 const gameHud = document.getElementById("game-hud");
 const selectedLevelLabel = document.getElementById("selected-level-label");
 const hudLevelLabel = document.getElementById("hud-level");
@@ -109,6 +110,8 @@ const btnCloseInstructions = document.getElementById("btn-close-instructions");
 const btnCloseLevels = document.getElementById("btn-close-levels");
 const btnHudRestart = document.getElementById("btn-hud-restart");
 const btnHudMenu = document.getElementById("btn-hud-menu");
+const btnDetectedRestart = document.getElementById("btn-detected-restart");
+const btnDetectedMenu = document.getElementById("btn-detected-menu");
 const levelOptionButtons = document.querySelectorAll(".level-option");
 
 // Stealth-themed level layout: walls & pillars forming rooms and corridors
@@ -158,6 +161,7 @@ function startGame() {
   mainMenu.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
+  detectedModal.classList.add("hidden");
   gameHud.classList.remove("hidden");
   hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
 }
@@ -165,7 +169,9 @@ function startGame() {
 function restartGame() {
   resetPlayer();
   resetGuards();
-  if (gameState === "playing") {
+  detectedModal.classList.add("hidden");
+  if (gameState === "playing" || gameState === "detected") {
+    gameState = "playing";
     hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
   } else {
     startGame();
@@ -177,6 +183,7 @@ function showMenu() {
   gameHud.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
+  detectedModal.classList.add("hidden");
   mainMenu.classList.remove("hidden");
 }
 
@@ -195,6 +202,8 @@ btnStart.addEventListener("click", startGame);
 btnRestart.addEventListener("click", restartGame);
 btnHudRestart.addEventListener("click", restartGame);
 btnHudMenu.addEventListener("click", showMenu);
+btnDetectedRestart.addEventListener("click", restartGame);
+btnDetectedMenu.addEventListener("click", showMenu);
 
 btnInstructions.addEventListener("click", () => {
   mainMenu.classList.add("hidden");
@@ -260,6 +269,59 @@ function updateGuards(dt) {
   }
 }
 
+function normalizeAngle(angle) {
+  while (angle > Math.PI) angle -= Math.PI * 2;
+  while (angle < -Math.PI) angle += Math.PI * 2;
+  return angle;
+}
+
+function hasLineOfSight(x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.hypot(dx, dy);
+  if (dist === 0) return true;
+
+  const dirX = dx / dist;
+  const dirY = dy / dist;
+
+  for (const wall of walls) {
+    const hitDist = rayRectIntersection(x1, y1, dirX, dirY, dist, wall);
+    if (hitDist < dist - 1) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isPlayerInVisionCone(guard) {
+  const dx = player.x - guard.x;
+  const dy = player.y - guard.y;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > guard.visionRange) {
+    return false;
+  }
+
+  const angleToPlayer = Math.atan2(dy, dx);
+  const angleDiff = Math.abs(normalizeAngle(angleToPlayer - guard.angle));
+
+  if (angleDiff > guard.visionSpread / 2) {
+    return false;
+  }
+
+  return hasLineOfSight(guard.x, guard.y, player.x, player.y);
+}
+
+function checkDetection() {
+  for (const guard of guards) {
+    if (isPlayerInVisionCone(guard)) {
+      gameState = "detected";
+      detectedModal.classList.remove("hidden");
+      return;
+    }
+  }
+}
+
 function update(dt) {
   if (gameState !== "playing") {
     return;
@@ -302,6 +364,8 @@ function update(dt) {
       player.y = nextY;
     }
   }
+
+  checkDetection();
 }
 
 function drawFloor() {
@@ -506,7 +570,7 @@ function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawFloor();
   drawWalls();
-  if (gameState === "playing") {
+  if (gameState === "playing" || gameState === "detected") {
     drawVisionCones();
     drawGuards();
     drawPlayer();
