@@ -22,6 +22,7 @@ let lastTime = 0;
 
 // Active level state (populated by loadLevel)
 let walls = [];
+let blockers = [];
 let zones = [];
 let exitZone = { x: 860, y: 240, w: 60, h: 80 };
 let playerStart = { x: 100, y: 280 };
@@ -132,6 +133,32 @@ const LEVEL_CONFIGS = {
         rotationSpeed: 2.5,
         observationTime: 0.95
       }
+    ],
+    blockers: [
+      {
+        // Horizontal sliding security gate in the Security Wing
+        x: 220,
+        y: 165,
+        w: 64,
+        h: 22,
+        startX: 210,
+        startY: 165,
+        endX: 380,
+        endY: 165,
+        speed: 75
+      },
+      {
+        // Vertical sliding security gate near the North Exit corridor
+        x: 560,
+        y: 110,
+        w: 22,
+        h: 72,
+        startX: 560,
+        startY: 60,
+        endX: 560,
+        endY: 220,
+        speed: 85
+      }
     ]
   }
 };
@@ -142,6 +169,10 @@ function loadLevel(level) {
   zones = config.zones;
   exitZone = config.exitZone;
   playerStart = config.playerStart;
+  blockers = (config.blockers || []).map((b) => ({
+    ...b,
+    dir: 1
+  }));
   guards = config.guards.map((template) => ({
     x: template.waypoints[0].x,
     y: template.waypoints[0].y,
@@ -330,6 +361,11 @@ function collidesWithWalls(cx, cy, radius) {
       return true;
     }
   }
+  for (const blocker of blockers) {
+    if (circleIntersectsRect(cx, cy, radius, blocker)) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -407,6 +443,12 @@ function hasLineOfSight(x1, y1, x2, y2) {
 
   for (const wall of walls) {
     const hitDist = rayRectIntersection(x1, y1, dirX, dirY, dist, wall);
+    if (hitDist < dist - 1) {
+      return false;
+    }
+  }
+  for (const blocker of blockers) {
+    const hitDist = rayRectIntersection(x1, y1, dirX, dirY, dist, blocker);
     if (hitDist < dist - 1) {
       return false;
     }
@@ -496,12 +538,50 @@ function movePlayerWithCollisions(dx, dy) {
   }
 }
 
+function updateBlockers(dt) {
+  for (const b of blockers) {
+    const targetX = b.dir === 1 ? b.endX : b.startX;
+    const targetY = b.dir === 1 ? b.endY : b.startY;
+    const dx = targetX - b.x;
+    const dy = targetY - b.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist <= b.speed * dt) {
+      b.x = targetX;
+      b.y = targetY;
+      b.dir *= -1;
+    } else if (dist > 0) {
+      const stepX = (dx / dist) * b.speed * dt;
+      const stepY = (dy / dist) * b.speed * dt;
+      b.x += stepX;
+      b.y += stepY;
+
+      // Push player out if a moving blocker sweeps into them
+      if (circleIntersectsRect(player.x, player.y, player.radius, b)) {
+        const nextX = Math.max(
+          WALL_THICKNESS + player.radius,
+          Math.min(canvas.width - WALL_THICKNESS - player.radius, player.x + stepX)
+        );
+        const nextY = Math.max(
+          WALL_THICKNESS + player.radius,
+          Math.min(canvas.height - WALL_THICKNESS - player.radius, player.y + stepY)
+        );
+        if (!collidesWithWalls(nextX, nextY, player.radius)) {
+          player.x = nextX;
+          player.y = nextY;
+        }
+      }
+    }
+  }
+}
+
 function update(dt) {
   if (gameState !== "playing") {
     return;
   }
 
   const safeDt = Math.min(dt, 0.05);
+  updateBlockers(safeDt);
   updateGuards(safeDt);
 
   player.sneaking = Boolean(keys["shift"]);
@@ -585,6 +665,29 @@ function drawExitZone() {
   ctx.textBaseline = "middle";
   ctx.fillText("EXIT", exitZone.x + exitZone.w / 2, exitZone.y + exitZone.h / 2);
   ctx.restore();
+}
+
+function drawBlockers() {
+  for (const b of blockers) {
+    ctx.save();
+    // Subtle track line
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(b.startX + b.w / 2, b.startY + b.h / 2);
+    ctx.lineTo(b.endX + b.w / 2, b.endY + b.h / 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Blocker body
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(b.x + 0.75, b.y + 0.75, b.w - 1.5, b.h - 1.5);
+    ctx.restore();
+  }
 }
 
 function drawWalls() {
@@ -695,6 +798,12 @@ function castVisionRay(ox, oy, angle, maxDist) {
       closest = dist;
     }
   }
+  for (const blocker of blockers) {
+    const dist = rayRectIntersection(ox, oy, dx, dy, closest, blocker);
+    if (dist < closest) {
+      closest = dist;
+    }
+  }
 
   return {
     x: ox + dx * closest,
@@ -781,6 +890,7 @@ function render() {
   drawFloor();
   drawExitZone();
   drawWalls();
+  drawBlockers();
   if (gameState === "playing" || gameState === "detected" || gameState === "complete") {
     drawVisionCones();
     drawGuards();
