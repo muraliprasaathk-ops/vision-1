@@ -409,12 +409,41 @@ function checkDetection() {
   }
 }
 
+function movePlayerWithCollisions(dx, dy) {
+  const maxStep = player.radius * 0.5;
+  const dist = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.ceil(dist / maxStep));
+  const stepX = dx / steps;
+  const stepY = dy / steps;
+
+  for (let i = 0; i < steps; i++) {
+    // Resolve X axis
+    const nextX = Math.max(
+      WALL_THICKNESS + player.radius,
+      Math.min(canvas.width - WALL_THICKNESS - player.radius, player.x + stepX)
+    );
+    if (!collidesWithWalls(nextX, player.y, player.radius)) {
+      player.x = nextX;
+    }
+
+    // Resolve Y axis
+    const nextY = Math.max(
+      WALL_THICKNESS + player.radius,
+      Math.min(canvas.height - WALL_THICKNESS - player.radius, player.y + stepY)
+    );
+    if (!collidesWithWalls(player.x, nextY, player.radius)) {
+      player.y = nextY;
+    }
+  }
+}
+
 function update(dt) {
   if (gameState !== "playing") {
     return;
   }
 
-  updateGuards(dt);
+  const safeDt = Math.min(dt, 0.05);
+  updateGuards(safeDt);
 
   player.sneaking = Boolean(keys["shift"]);
   const activeSpeed = player.sneaking ? player.sneakSpeed : player.speed;
@@ -433,26 +462,7 @@ function update(dt) {
     moveY /= length;
     player.angle = Math.atan2(moveY, moveX);
 
-    const stepX = moveX * activeSpeed * dt;
-    const stepY = moveY * activeSpeed * dt;
-
-    // Resolve X axis
-    const nextX = Math.max(
-      player.radius,
-      Math.min(canvas.width - player.radius, player.x + stepX)
-    );
-    if (!collidesWithWalls(nextX, player.y, player.radius)) {
-      player.x = nextX;
-    }
-
-    // Resolve Y axis
-    const nextY = Math.max(
-      player.radius,
-      Math.min(canvas.height - player.radius, player.y + stepY)
-    );
-    if (!collidesWithWalls(player.x, nextY, player.radius)) {
-      player.y = nextY;
-    }
+    movePlayerWithCollisions(moveX * activeSpeed * safeDt, moveY * activeSpeed * safeDt);
   }
 
   updateDangerFeedback();
