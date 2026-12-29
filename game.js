@@ -24,6 +24,60 @@ const player = {
   angle: 0
 };
 
+// Enemy guards with fixed patrol areas and initial facing directions
+const GUARD_TEMPLATES = [
+  {
+    waypoints: [
+      { x: 280, y: 90 },
+      { x: 280, y: 470 }
+    ],
+    speed: 95,
+    initialAngle: Math.PI / 2 // Facing down
+  },
+  {
+    waypoints: [
+      { x: 380, y: 180 },
+      { x: 580, y: 180 }
+    ],
+    speed: 105,
+    initialAngle: 0 // Facing right
+  },
+  {
+    waypoints: [
+      { x: 580, y: 380 },
+      { x: 380, y: 380 }
+    ],
+    speed: 105,
+    initialAngle: Math.PI // Facing left
+  },
+  {
+    waypoints: [
+      { x: 710, y: 100 },
+      { x: 880, y: 100 },
+      { x: 880, y: 460 },
+      { x: 710, y: 460 }
+    ],
+    speed: 115,
+    initialAngle: 0 // Facing right
+  }
+];
+
+let guards = [];
+
+function resetGuards() {
+  guards = GUARD_TEMPLATES.map((template) => ({
+    x: template.waypoints[0].x,
+    y: template.waypoints[0].y,
+    radius: 15,
+    speed: template.speed,
+    angle: template.initialAngle,
+    waypoints: template.waypoints,
+    targetIndex: 1
+  }));
+}
+
+resetGuards();
+
 // Keyboard input state
 const keys = {};
 window.addEventListener("keydown", (e) => {
@@ -98,6 +152,7 @@ function resetPlayer() {
 function startGame() {
   gameState = "playing";
   resetPlayer();
+  resetGuards();
   mainMenu.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
@@ -107,6 +162,7 @@ function startGame() {
 
 function restartGame() {
   resetPlayer();
+  resetGuards();
   if (gameState === "playing") {
     hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
   } else {
@@ -183,10 +239,31 @@ function collidesWithWalls(cx, cy, radius) {
   return false;
 }
 
+function updateGuards(dt) {
+  for (const guard of guards) {
+    const target = guard.waypoints[guard.targetIndex];
+    const dx = target.x - guard.x;
+    const dy = target.y - guard.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist <= guard.speed * dt) {
+      guard.x = target.x;
+      guard.y = target.y;
+      guard.targetIndex = (guard.targetIndex + 1) % guard.waypoints.length;
+    } else if (dist > 0) {
+      guard.angle = Math.atan2(dy, dx);
+      guard.x += (dx / dist) * guard.speed * dt;
+      guard.y += (dy / dist) * guard.speed * dt;
+    }
+  }
+}
+
 function update(dt) {
   if (gameState !== "playing") {
     return;
   }
+
+  updateGuards(dt);
 
   let moveX = 0;
   let moveY = 0;
@@ -300,11 +377,45 @@ function drawPlayer() {
   ctx.restore();
 }
 
+function drawGuards() {
+  for (const guard of guards) {
+    ctx.save();
+    ctx.translate(guard.x, guard.y);
+    ctx.rotate(guard.angle);
+
+    // Distinct crimson alert aura
+    ctx.beginPath();
+    ctx.arc(0, 0, guard.radius + 4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(239, 68, 68, 0.16)";
+    ctx.fill();
+
+    // Guard shoulders (rectangular tactical silhouette)
+    ctx.fillStyle = "#991b1b";
+    ctx.fillRect(-10, -guard.radius - 1, 14, guard.radius * 2 + 2);
+
+    // Guard helmet / body
+    ctx.beginPath();
+    ctx.arc(0, 0, guard.radius - 1, 0, Math.PI * 2);
+    ctx.fillStyle = "#ef4444";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fecaca";
+    ctx.stroke();
+
+    // Facing visor
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(4, -5, 8, 10);
+
+    ctx.restore();
+  }
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawFloor();
   drawWalls();
   if (gameState === "playing") {
+    drawGuards();
     drawPlayer();
   }
 }
