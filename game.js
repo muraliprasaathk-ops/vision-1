@@ -14,6 +14,29 @@ let gameState = "menu"; // "menu" | "playing"
 let currentLevel = 1;
 let lastTime = 0;
 
+// Player character
+const PLAYER_START = { x: 100, y: 280 };
+const player = {
+  x: PLAYER_START.x,
+  y: PLAYER_START.y,
+  radius: 14,
+  speed: 220,
+  angle: 0
+};
+
+// Keyboard input state
+const keys = {};
+window.addEventListener("keydown", (e) => {
+  const key = e.key.toLowerCase();
+  keys[key] = true;
+  if (key === "r" && gameState === "playing") {
+    restartGame();
+  }
+});
+window.addEventListener("keyup", (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+
 // UI Elements
 const mainMenu = document.getElementById("main-menu");
 const instructionsModal = document.getElementById("instructions-modal");
@@ -66,8 +89,15 @@ const zones = [
   { x: 660, y: 20, w: 280, h: 520, color: "#111720", label: "VAULT" }
 ];
 
+function resetPlayer() {
+  player.x = PLAYER_START.x;
+  player.y = PLAYER_START.y;
+  player.angle = 0;
+}
+
 function startGame() {
   gameState = "playing";
+  resetPlayer();
   mainMenu.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
@@ -76,7 +106,7 @@ function startGame() {
 }
 
 function restartGame() {
-  // Reset level state (player/guards will be reset here in later phases)
+  resetPlayer();
   if (gameState === "playing") {
     hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
   } else {
@@ -136,11 +166,63 @@ levelOptionButtons.forEach((btn) => {
   });
 });
 
+function circleIntersectsRect(cx, cy, radius, rect) {
+  const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+  const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return dx * dx + dy * dy < radius * radius;
+}
+
+function collidesWithWalls(cx, cy, radius) {
+  for (const wall of walls) {
+    if (circleIntersectsRect(cx, cy, radius, wall)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function update(dt) {
   if (gameState !== "playing") {
     return;
   }
-  void dt;
+
+  let moveX = 0;
+  let moveY = 0;
+
+  if (keys["w"] || keys["arrowup"]) moveY -= 1;
+  if (keys["s"] || keys["arrowdown"]) moveY += 1;
+  if (keys["a"] || keys["arrowleft"]) moveX -= 1;
+  if (keys["d"] || keys["arrowright"]) moveX += 1;
+
+  if (moveX !== 0 || moveY !== 0) {
+    const length = Math.hypot(moveX, moveY);
+    moveX /= length;
+    moveY /= length;
+    player.angle = Math.atan2(moveY, moveX);
+
+    const stepX = moveX * player.speed * dt;
+    const stepY = moveY * player.speed * dt;
+
+    // Resolve X axis
+    const nextX = Math.max(
+      player.radius,
+      Math.min(canvas.width - player.radius, player.x + stepX)
+    );
+    if (!collidesWithWalls(nextX, player.y, player.radius)) {
+      player.x = nextX;
+    }
+
+    // Resolve Y axis
+    const nextY = Math.max(
+      player.radius,
+      Math.min(canvas.height - player.radius, player.y + stepY)
+    );
+    if (!collidesWithWalls(player.x, nextY, player.radius)) {
+      player.y = nextY;
+    }
+  }
 }
 
 function drawFloor() {
@@ -186,10 +268,45 @@ function drawWalls() {
   }
 }
 
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(player.angle);
+
+  // Subtle stealth glow
+  ctx.beginPath();
+  ctx.arc(0, 0, player.radius + 4, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+  ctx.fill();
+
+  // Main body
+  ctx.beginPath();
+  ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.stroke();
+
+  // Directional visor / facing indicator
+  ctx.beginPath();
+  ctx.moveTo(player.radius - 2, 0);
+  ctx.lineTo(4, -5);
+  ctx.lineTo(4, 5);
+  ctx.closePath();
+  ctx.fillStyle = "#0b0f14";
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawFloor();
   drawWalls();
+  if (gameState === "playing") {
+    drawPlayer();
+  }
 }
 
 function gameLoop(timestamp) {
