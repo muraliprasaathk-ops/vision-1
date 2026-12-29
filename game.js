@@ -28,6 +28,8 @@ let exitZone = { x: 860, y: 240, w: 60, h: 80 };
 let playerStart = { x: 100, y: 280 };
 let guards = [];
 let levelTimeRemaining = null;
+let totalScore = 0;
+let hadAlert = false;
 
 const OUTER_WALLS = [
   { x: 0, y: 0, w: canvas.width, h: WALL_THICKNESS },
@@ -182,7 +184,9 @@ function loadLevel(level) {
     dir: 1
   }));
   levelTimeRemaining = typeof config.timeLimit === "number" ? config.timeLimit : null;
+  hadAlert = false;
   updateTimerDisplay();
+  updateScoreDisplay();
   guards = config.guards.map((template) => ({
     x: template.waypoints[0].x,
     y: template.waypoints[0].y,
@@ -250,6 +254,7 @@ const gameHud = document.getElementById("game-hud");
 const selectedLevelLabel = document.getElementById("selected-level-label");
 const hudLevelLabel = document.getElementById("hud-level");
 const hudObjectiveLabel = document.getElementById("hud-objective");
+const hudScoreLabel = document.getElementById("hud-score");
 const hudTimerLabel = document.getElementById("hud-timer");
 const hudWarningLabel = document.getElementById("hud-warning");
 const detectedTitle = detectedModal.querySelector(".modal-title");
@@ -546,7 +551,13 @@ function calculateScore(completed) {
   const progressScore = Math.round(progress * 500);
   const timeBonus = levelTimeRemaining !== null ? Math.round(levelTimeRemaining * 5) : 0;
   const completionBonus = completed ? 500 : 0;
-  return progressScore + timeBonus + completionBonus;
+  const noAlertBonus = completed && !hadAlert ? 300 : 0;
+  return progressScore + timeBonus + completionBonus + noAlertBonus;
+}
+
+function updateScoreDisplay() {
+  const currentScore = calculateScore(false);
+  hudScoreLabel.textContent = `Score: ${currentScore} | Total: ${totalScore}`;
 }
 
 function triggerLoseState(title, message) {
@@ -564,6 +575,7 @@ function checkDetection(dt) {
   for (const guard of guards) {
     if (isPlayerInVisionCone(guard)) {
       anySpotting = true;
+      hadAlert = true;
       guard.alertProgress = Math.min(1, guard.alertProgress + dt / 0.65);
       if (guard.alertProgress >= 1) {
         hudWarningLabel.classList.add("hidden");
@@ -685,11 +697,15 @@ function update(dt) {
 
   updateDangerFeedback();
   checkDetection(safeDt);
+  updateScoreDisplay();
 
   if (
     gameState === "playing" &&
     circleIntersectsRect(player.x, player.y, player.radius, exitZone)
   ) {
+    const levelScore = calculateScore(true);
+    totalScore += levelScore;
+    updateScoreDisplay();
     gameState = "complete";
     levelCompleteModal.classList.remove("hidden");
   }
