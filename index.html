@@ -50,7 +50,9 @@
         <div class="level-list">
           <button class="btn level-option active" data-level="1">Level 1 — Entryway</button>
           <button class="btn level-option" data-level="2">Level 2 — Security Wing</button>
-          <button class="btn level-option" data-level="3">Level 3 — The Vault</button>
+          <button class="btn level-option" data-level="3">Level 3 — Guard Room</button>
+          <button class="btn level-option" data-level="4">Level 4 — Laser Hall</button>
+          <button class="btn level-option" data-level="5">Level 5 — The Vault</button>
         </div>
         <button id="btn-close-levels" class="btn btn-secondary">Back to Menu</button>
       </div>
@@ -84,6 +86,20 @@
       </div>
     </div>
 
+    <!-- Pause Modal -->
+    <div id="pause-modal" class="overlay hidden">
+      <div class="menu-card modal-card">
+        <div class="menu-badge">SYSTEM PAUSED</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <p class="game-subtitle">Mission on hold. Resume when ready.</p>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary">Resume</button>
+          <button id="btn-pause-restart" class="btn">Restart Level</button>
+          <button id="btn-pause-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
     <!-- In-Game HUD -->
     <div id="game-hud" class="hud hidden">
       <div class="hud-info">
@@ -96,6 +112,7 @@
       <div id="hud-warning" class="hud-warning hidden">WARNING: GUARD SPOTTING YOU!</div>
       <div class="hud-actions">
         <button id="btn-sound-toggle" class="btn btn-small">Sound: ON</button>
+        <button id="btn-hud-pause" class="btn btn-small">Pause</button>
         <button id="btn-hud-restart" class="btn btn-small">Restart</button>
         <button id="btn-hud-menu" class="btn btn-small">Menu</button>
       </div>

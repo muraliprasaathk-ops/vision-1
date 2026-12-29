@@ -7,13 +7,17 @@ const WALL_THICKNESS = 20;
 const LEVEL_NAMES = {
   1: "Level 1 — Entryway",
   2: "Level 2 — Security Wing",
-  3: "Level 3 — The Vault"
+  3: "Level 3 — Guard Room",
+  4: "Level 4 — Laser Hall",
+  5: "Level 5 — The Vault"
 };
 
 const LEVEL_OBJECTIVES = {
   1: "Objective: Reach the EXIT undetected",
   2: "Objective: Slip past patrols to the EXIT",
-  3: "Objective: Infiltrate the Vault EXIT"
+  3: "Objective: Navigate the Guard Room to EXIT",
+  4: "Objective: Cross the Laser Hall to EXIT",
+  5: "Objective: Infiltrate The Vault EXIT"
 };
 
 let gameState = "menu"; // "menu" | "playing"
@@ -307,6 +311,188 @@ const LEVEL_CONFIGS = {
         speed: 85
       }
     ]
+  },
+  3: {
+    timeLimit: 90,
+    playerStart: { x: 70, y: 280 },
+    exitZone: { x: 860, y: 240, w: 60, h: 80 },
+    walls: [
+      ...OUTER_WALLS,
+      { x: 180, y: 80, w: 24, h: 160 },
+      { x: 180, y: 320, w: 24, h: 160 },
+      { x: 340, y: 160, w: 24, h: 240 },
+      { x: 500, y: 20, w: 24, h: 180 },
+      { x: 500, y: 360, w: 24, h: 180 },
+      { x: 660, y: 140, w: 24, h: 280 },
+      { x: 760, y: 140, w: 80, h: 24 },
+      { x: 760, y: 396, w: 80, h: 24 }
+    ],
+    zones: [
+      { x: 20, y: 20, w: 160, h: 520, color: "#111720", label: "ENTRY" },
+      { x: 180, y: 20, w: 480, h: 520, color: "#0e131b", label: "GUARD ROOM" },
+      { x: 660, y: 20, w: 280, h: 520, color: "#111720", label: "EXIT" }
+    ],
+    guards: [
+      {
+        waypoints: [{ x: 260, y: 110 }, { x: 260, y: 450 }],
+        speed: 110,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 2.5,
+        observationTime: 0.8
+      },
+      {
+        waypoints: [{ x: 420, y: 450 }, { x: 420, y: 110 }],
+        speed: 115,
+        initialAngle: -Math.PI / 2,
+        lookAngles: [-Math.PI / 2, Math.PI, 0],
+        rotationSpeed: 2.6,
+        observationTime: 0.8
+      },
+      {
+        waypoints: [{ x: 580, y: 130 }, { x: 580, y: 430 }],
+        speed: 120,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 2.8,
+        observationTime: 0.75
+      },
+      {
+        waypoints: [{ x: 770, y: 280 }],
+        speed: 0,
+        initialAngle: Math.PI,
+        lookAngles: [Math.PI, -Math.PI / 2, Math.PI / 2],
+        rotationSpeed: 2.2,
+        observationTime: 1.0
+      }
+    ],
+    blockers: [
+      { x: 420, y: 270, w: 60, h: 20, startX: 380, startY: 270, endX: 540, endY: 270, speed: 90 }
+    ]
+  },
+  4: {
+    timeLimit: 85,
+    playerStart: { x: 70, y: 80 },
+    exitZone: { x: 860, y: 440, w: 60, h: 70 },
+    walls: [
+      ...OUTER_WALLS,
+      { x: 200, y: 20, w: 24, h: 360 },
+      { x: 380, y: 180, w: 24, h: 360 },
+      { x: 560, y: 20, w: 24, h: 360 },
+      { x: 740, y: 180, w: 24, h: 360 }
+    ],
+    zones: [
+      { x: 20, y: 20, w: 360, h: 520, color: "#111720", label: "LASER HALL WEST" },
+      { x: 380, y: 20, w: 360, h: 520, color: "#0e131b", label: "LASER HALL EAST" },
+      { x: 740, y: 20, w: 200, h: 520, color: "#111720", label: "EXIT" }
+    ],
+    guards: [
+      {
+        waypoints: [{ x: 290, y: 120 }, { x: 290, y: 460 }],
+        speed: 125,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 2.9,
+        observationTime: 0.7
+      },
+      {
+        waypoints: [{ x: 470, y: 460 }, { x: 470, y: 100 }],
+        speed: 130,
+        initialAngle: -Math.PI / 2,
+        lookAngles: [-Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 3.0,
+        observationTime: 0.7
+      },
+      {
+        waypoints: [{ x: 650, y: 100 }, { x: 650, y: 460 }],
+        speed: 130,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, Math.PI, 0],
+        rotationSpeed: 3.1,
+        observationTime: 0.65
+      },
+      {
+        waypoints: [{ x: 830, y: 140 }, { x: 830, y: 340 }],
+        speed: 115,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, Math.PI],
+        rotationSpeed: 2.6,
+        observationTime: 0.8
+      }
+    ],
+    blockers: [
+      { x: 200, y: 410, w: 24, h: 70, startX: 200, startY: 390, endX: 200, endY: 460, speed: 70 },
+      { x: 380, y: 60, w: 24, h: 70, startX: 380, startY: 40, endX: 380, endY: 110, speed: 75 },
+      { x: 560, y: 410, w: 24, h: 70, startX: 560, startY: 390, endX: 560, endY: 460, speed: 80 }
+    ]
+  },
+  5: {
+    timeLimit: 90,
+    playerStart: { x: 70, y: 480 },
+    exitZone: { x: 850, y: 240, w: 65, h: 80 },
+    walls: [
+      ...OUTER_WALLS,
+      { x: 180, y: 140, w: 24, h: 280 },
+      { x: 320, y: 20, w: 24, h: 200 },
+      { x: 320, y: 340, w: 24, h: 200 },
+      { x: 460, y: 160, w: 120, h: 24 },
+      { x: 460, y: 376, w: 120, h: 24 },
+      { x: 640, y: 100, w: 24, h: 150 },
+      { x: 640, y: 310, w: 24, h: 150 },
+      { x: 760, y: 180, w: 24, h: 200 }
+    ],
+    zones: [
+      { x: 20, y: 20, w: 300, h: 520, color: "#111720", label: "OUTER RING" },
+      { x: 320, y: 20, w: 320, h: 520, color: "#0e131b", label: "VAULT CORE" },
+      { x: 640, y: 20, w: 300, h: 520, color: "#111720", label: "THE VAULT" }
+    ],
+    guards: [
+      {
+        waypoints: [{ x: 250, y: 100 }, { x: 250, y: 460 }],
+        speed: 130,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 3.2,
+        observationTime: 0.65
+      },
+      {
+        waypoints: [{ x: 400, y: 280 }, { x: 580, y: 280 }],
+        speed: 135,
+        initialAngle: 0,
+        lookAngles: [0, Math.PI / 2, Math.PI, -Math.PI / 2],
+        rotationSpeed: 3.4,
+        observationTime: 0.6
+      },
+      {
+        waypoints: [{ x: 520, y: 90 }],
+        speed: 0,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 2.8,
+        observationTime: 0.75
+      },
+      {
+        waypoints: [{ x: 700, y: 120 }, { x: 700, y: 440 }],
+        speed: 130,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 3.2,
+        observationTime: 0.65
+      },
+      {
+        waypoints: [{ x: 820, y: 100 }],
+        speed: 0,
+        initialAngle: Math.PI,
+        lookAngles: [Math.PI, Math.PI / 2, 0],
+        rotationSpeed: 2.6,
+        observationTime: 0.8
+      }
+    ],
+    blockers: [
+      { x: 380, y: 220, w: 60, h: 20, startX: 360, startY: 220, endX: 540, endY: 220, speed: 105 },
+      { x: 540, y: 320, w: 60, h: 20, startX: 540, startY: 320, endX: 360, endY: 320, speed: 105 },
+      { x: 760, y: 80, w: 24, h: 70, startX: 760, startY: 40, endX: 760, endY: 110, speed: 85 }
+    ]
   }
 };
 
@@ -376,8 +562,11 @@ const keys = {};
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
   keys[key] = true;
-  if (key === "r" && gameState === "playing") {
+  if (key === "r" && (gameState === "playing" || gameState === "paused")) {
     restartGame();
+  } else if (key === "p" || key === "escape") {
+    if (gameState === "playing") pauseGame();
+    else if (gameState === "paused") resumeGame();
   }
 });
 window.addEventListener("keyup", (e) => {
@@ -390,6 +579,7 @@ const instructionsModal = document.getElementById("instructions-modal");
 const levelsModal = document.getElementById("levels-modal");
 const detectedModal = document.getElementById("detected-modal");
 const levelCompleteModal = document.getElementById("level-complete-modal");
+const pauseModal = document.getElementById("pause-modal");
 const gameHud = document.getElementById("game-hud");
 const selectedLevelLabel = document.getElementById("selected-level-label");
 const saveSummaryLabel = document.getElementById("save-summary");
@@ -409,8 +599,12 @@ const btnInstructions = document.getElementById("btn-instructions");
 const btnRestart = document.getElementById("btn-restart");
 const btnCloseInstructions = document.getElementById("btn-close-instructions");
 const btnCloseLevels = document.getElementById("btn-close-levels");
+const btnHudPause = document.getElementById("btn-hud-pause");
 const btnHudRestart = document.getElementById("btn-hud-restart");
 const btnHudMenu = document.getElementById("btn-hud-menu");
+const btnResume = document.getElementById("btn-resume");
+const btnPauseRestart = document.getElementById("btn-pause-restart");
+const btnPauseMenu = document.getElementById("btn-pause-menu");
 const btnSoundToggle = document.getElementById("btn-sound-toggle");
 const mobileControls = document.getElementById("mobile-controls");
 const touchButtons = document.querySelectorAll(".touch-btn");
@@ -433,18 +627,40 @@ function startGame() {
   levelsModal.classList.add("hidden");
   detectedModal.classList.add("hidden");
   levelCompleteModal.classList.add("hidden");
+  pauseModal.classList.add("hidden");
   gameHud.classList.remove("hidden");
   mobileControls.classList.remove("hidden");
   hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
   hudObjectiveLabel.textContent = LEVEL_OBJECTIVES[currentLevel];
 }
 
+function pauseGame() {
+  if (gameState !== "playing") return;
+  gameState = "paused";
+  SoundManager.stopMusic();
+  pauseModal.classList.remove("hidden");
+}
+
+function resumeGame() {
+  if (gameState !== "paused") return;
+  gameState = "playing";
+  pauseModal.classList.add("hidden");
+  SoundManager.startMusic();
+}
+
 function restartGame() {
   loadLevel(currentLevel);
   detectedModal.classList.add("hidden");
   levelCompleteModal.classList.add("hidden");
-  if (gameState === "playing" || gameState === "detected" || gameState === "complete") {
+  pauseModal.classList.add("hidden");
+  if (
+    gameState === "playing" ||
+    gameState === "detected" ||
+    gameState === "complete" ||
+    gameState === "paused"
+  ) {
     gameState = "playing";
+    SoundManager.startMusic();
     hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
     hudObjectiveLabel.textContent = LEVEL_OBJECTIVES[currentLevel];
   } else {
@@ -462,6 +678,7 @@ function showMenu() {
   levelsModal.classList.add("hidden");
   detectedModal.classList.add("hidden");
   levelCompleteModal.classList.add("hidden");
+  pauseModal.classList.add("hidden");
   mainMenu.classList.remove("hidden");
 }
 
@@ -479,8 +696,12 @@ function selectLevel(level) {
 // Button Event Listeners
 btnStart.addEventListener("click", startGame);
 btnRestart.addEventListener("click", restartGame);
+btnHudPause.addEventListener("click", pauseGame);
 btnHudRestart.addEventListener("click", restartGame);
 btnHudMenu.addEventListener("click", showMenu);
+btnResume.addEventListener("click", resumeGame);
+btnPauseRestart.addEventListener("click", restartGame);
+btnPauseMenu.addEventListener("click", showMenu);
 btnSoundToggle.addEventListener("click", () => {
   SoundManager.init();
   SoundManager.toggle();
@@ -513,7 +734,7 @@ btnDetectedMenu.addEventListener("click", showMenu);
 btnCompleteRestart.addEventListener("click", restartGame);
 btnCompleteMenu.addEventListener("click", showMenu);
 btnNextLevel.addEventListener("click", () => {
-  const next = currentLevel < 3 ? currentLevel + 1 : 1;
+  const next = currentLevel < 5 ? currentLevel + 1 : 1;
   selectLevel(next);
   startGame();
 });
