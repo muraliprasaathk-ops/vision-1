@@ -322,6 +322,9 @@ function loadLevel(level) {
   }));
   levelTimeRemaining = typeof config.timeLimit === "number" ? config.timeLimit : null;
   hadAlert = false;
+  if (hudWarningLabel) {
+    hudWarningLabel.classList.add("hidden");
+  }
   updateTimerDisplay();
   updateScoreDisplay();
   guards = config.guards.map((template) => ({
@@ -454,6 +457,7 @@ function showMenu() {
   SoundManager.stopMusic();
   gameHud.classList.add("hidden");
   mobileControls.classList.add("hidden");
+  hudWarningLabel.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
   detectedModal.classList.add("hidden");
