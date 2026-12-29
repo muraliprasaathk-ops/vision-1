@@ -24,7 +24,7 @@ const player = {
   angle: 0
 };
 
-// Enemy guards with fixed patrol areas and initial facing directions
+// Enemy guards with fixed patrol areas, viewing directions, rotation speeds, and observation intervals
 const GUARD_TEMPLATES = [
   {
     waypoints: [
@@ -32,7 +32,10 @@ const GUARD_TEMPLATES = [
       { x: 280, y: 470 }
     ],
     speed: 95,
-    initialAngle: Math.PI / 2 // Facing down
+    initialAngle: Math.PI / 2,
+    lookAngles: [Math.PI / 2, 0, Math.PI],
+    rotationSpeed: 2.2,
+    observationTime: 1.2
   },
   {
     waypoints: [
@@ -40,7 +43,10 @@ const GUARD_TEMPLATES = [
       { x: 580, y: 180 }
     ],
     speed: 105,
-    initialAngle: 0 // Facing right
+    initialAngle: 0,
+    lookAngles: [0, Math.PI / 2, Math.PI],
+    rotationSpeed: 3.0,
+    observationTime: 0.9
   },
   {
     waypoints: [
@@ -48,7 +54,10 @@ const GUARD_TEMPLATES = [
       { x: 380, y: 380 }
     ],
     speed: 105,
-    initialAngle: Math.PI // Facing left
+    initialAngle: Math.PI,
+    lookAngles: [Math.PI, -Math.PI / 2, 0],
+    rotationSpeed: 2.6,
+    observationTime: 1.1
   },
   {
     waypoints: [
@@ -58,7 +67,10 @@ const GUARD_TEMPLATES = [
       { x: 710, y: 460 }
     ],
     speed: 115,
-    initialAngle: 0 // Facing right
+    initialAngle: 0,
+    lookAngles: [0, Math.PI / 2, Math.PI, -Math.PI / 2],
+    rotationSpeed: 3.4,
+    observationTime: 0.75
   }
 ];
 
@@ -71,6 +83,13 @@ function resetGuards() {
     radius: 15,
     speed: template.speed,
     angle: template.initialAngle,
+    targetAngle: template.initialAngle,
+    rotationSpeed: template.rotationSpeed,
+    observationTime: template.observationTime,
+    lookAngles: template.lookAngles,
+    lookIndex: 0,
+    state: "observing", // "patrol" | "rotating" | "observing"
+    timer: template.observationTime * 0.5,
     visionRange: 210,
     visionSpread: Math.PI / 3, // 60-degree fan
     waypoints: template.waypoints,
@@ -250,8 +269,41 @@ function collidesWithWalls(cx, cy, radius) {
   return false;
 }
 
+function rotateToward(currentAngle, targetAngle, maxStep) {
+  const diff = normalizeAngle(targetAngle - currentAngle);
+  if (Math.abs(diff) <= maxStep) {
+    return targetAngle;
+  }
+  return normalizeAngle(currentAngle + Math.sign(diff) * maxStep);
+}
+
 function updateGuards(dt) {
   for (const guard of guards) {
+    if (guard.state === "observing") {
+      guard.timer -= dt;
+      if (guard.timer <= 0) {
+        guard.lookIndex = (guard.lookIndex + 1) % guard.lookAngles.length;
+        guard.targetAngle = guard.lookAngles[guard.lookIndex];
+        guard.state = "rotating";
+      }
+      continue;
+    }
+
+    if (guard.state === "rotating") {
+      guard.angle = rotateToward(guard.angle, guard.targetAngle, guard.rotationSpeed * dt);
+      if (Math.abs(normalizeAngle(guard.targetAngle - guard.angle)) < 0.01) {
+        guard.angle = guard.targetAngle;
+        if (guard.lookIndex === 0) {
+          guard.state = "patrol";
+        } else {
+          guard.timer = guard.observationTime;
+          guard.state = "observing";
+        }
+      }
+      continue;
+    }
+
+    // "patrol" state: move toward next waypoint and smoothly align facing direction
     const target = guard.waypoints[guard.targetIndex];
     const dx = target.x - guard.x;
     const dy = target.y - guard.y;
@@ -261,8 +313,13 @@ function updateGuards(dt) {
       guard.x = target.x;
       guard.y = target.y;
       guard.targetIndex = (guard.targetIndex + 1) % guard.waypoints.length;
+      guard.lookIndex = 0;
+      guard.targetAngle = guard.lookAngles[0];
+      guard.timer = guard.observationTime;
+      guard.state = "observing";
     } else if (dist > 0) {
-      guard.angle = Math.atan2(dy, dx);
+      const moveAngle = Math.atan2(dy, dx);
+      guard.angle = rotateToward(guard.angle, moveAngle, guard.rotationSpeed * 1.5 * dt);
       guard.x += (dx / dist) * guard.speed * dt;
       guard.y += (dy / dist) * guard.speed * dt;
     }
