@@ -10,6 +10,12 @@ const LEVEL_NAMES = {
   3: "Level 3 — The Vault"
 };
 
+const LEVEL_OBJECTIVES = {
+  1: "Objective: Reach the EXIT undetected",
+  2: "Objective: Slip past patrols to the EXIT",
+  3: "Objective: Infiltrate the Vault EXIT"
+};
+
 let gameState = "menu"; // "menu" | "playing"
 let currentLevel = 1;
 let lastTime = 0;
@@ -94,6 +100,7 @@ const levelCompleteModal = document.getElementById("level-complete-modal");
 const gameHud = document.getElementById("game-hud");
 const selectedLevelLabel = document.getElementById("selected-level-label");
 const hudLevelLabel = document.getElementById("hud-level");
+const hudObjectiveLabel = document.getElementById("hud-objective");
 
 const btnStart = document.getElementById("btn-start");
 const btnLevels = document.getElementById("btn-levels");
@@ -155,6 +162,7 @@ function startGame() {
   levelCompleteModal.classList.add("hidden");
   gameHud.classList.remove("hidden");
   hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
+  hudObjectiveLabel.textContent = LEVEL_OBJECTIVES[currentLevel];
 }
 
 function restartGame() {
@@ -165,6 +173,7 @@ function restartGame() {
   if (gameState === "playing" || gameState === "detected" || gameState === "complete") {
     gameState = "playing";
     hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
+    hudObjectiveLabel.textContent = LEVEL_OBJECTIVES[currentLevel];
   } else {
     startGame();
   }
@@ -184,6 +193,7 @@ function selectLevel(level) {
   currentLevel = Number(level);
   selectedLevelLabel.textContent = `Selected: ${LEVEL_NAMES[currentLevel]}`;
   hudLevelLabel.textContent = LEVEL_NAMES[currentLevel];
+  hudObjectiveLabel.textContent = LEVEL_OBJECTIVES[currentLevel];
 
   levelOptionButtons.forEach((btn) => {
     btn.classList.toggle("active", Number(btn.dataset.level) === currentLevel);
