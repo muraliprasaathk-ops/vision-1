@@ -20,43 +20,129 @@ let gameState = "menu"; // "menu" | "playing"
 let currentLevel = 1;
 let lastTime = 0;
 
-// Player character
-const PLAYER_START = { x: 100, y: 280 };
-const player = {
-  x: PLAYER_START.x,
-  y: PLAYER_START.y,
-  radius: 14,
-  speed: 220,
-  sneakSpeed: 120,
-  sneaking: false,
-  dangerLevel: 0, // 0 = clear, 0..1 = approaching vision cone
-  angle: 0
-};
-
-// Level 1: Two slowly rotating guards for beginner-friendly stealth training
-const GUARD_TEMPLATES = [
-  {
-    waypoints: [{ x: 380, y: 160 }],
-    speed: 0,
-    initialAngle: Math.PI / 2,
-    lookAngles: [Math.PI / 2, 0, Math.PI],
-    rotationSpeed: 1.1,
-    observationTime: 1.6
-  },
-  {
-    waypoints: [{ x: 640, y: 390 }],
-    speed: 0,
-    initialAngle: -Math.PI / 2,
-    lookAngles: [-Math.PI / 2, Math.PI, 0],
-    rotationSpeed: 1.0,
-    observationTime: 1.8
-  }
-];
-
+// Active level state (populated by loadLevel)
+let walls = [];
+let zones = [];
+let exitZone = { x: 860, y: 240, w: 60, h: 80 };
+let playerStart = { x: 100, y: 280 };
 let guards = [];
 
-function resetGuards() {
-  guards = GUARD_TEMPLATES.map((template) => ({
+const OUTER_WALLS = [
+  { x: 0, y: 0, w: canvas.width, h: WALL_THICKNESS },
+  { x: 0, y: canvas.height - WALL_THICKNESS, w: canvas.width, h: WALL_THICKNESS },
+  { x: 0, y: 0, w: WALL_THICKNESS, h: canvas.height },
+  { x: canvas.width - WALL_THICKNESS, y: 0, w: WALL_THICKNESS, h: canvas.height }
+];
+
+const LEVEL_CONFIGS = {
+  1: {
+    playerStart: { x: 100, y: 280 },
+    exitZone: { x: 860, y: 240, w: 60, h: 80 },
+    walls: [
+      ...OUTER_WALLS,
+      { x: 240, y: 120, w: 24, h: 140 },
+      { x: 240, y: 340, w: 24, h: 120 },
+      { x: 480, y: 200, w: 120, h: 24 },
+      { x: 480, y: 336, w: 120, h: 24 },
+      { x: 720, y: 100, w: 24, h: 140 },
+      { x: 720, y: 320, w: 24, h: 140 }
+    ],
+    zones: [
+      { x: 20, y: 20, w: 220, h: 520, color: "#111720", label: "ENTRY" },
+      { x: 240, y: 20, w: 480, h: 520, color: "#0e131b", label: "TRAINING HALL" },
+      { x: 720, y: 20, w: 220, h: 520, color: "#111720", label: "EXIT ZONE" }
+    ],
+    guards: [
+      {
+        waypoints: [{ x: 380, y: 160 }],
+        speed: 0,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 1.1,
+        observationTime: 1.6
+      },
+      {
+        waypoints: [{ x: 640, y: 390 }],
+        speed: 0,
+        initialAngle: -Math.PI / 2,
+        lookAngles: [-Math.PI / 2, Math.PI, 0],
+        rotationSpeed: 1.0,
+        observationTime: 1.8
+      }
+    ]
+  },
+  2: {
+    playerStart: { x: 80, y: 480 },
+    exitZone: { x: 860, y: 50, w: 60, h: 70 },
+    walls: [
+      ...OUTER_WALLS,
+      // Left wing corridor dividers
+      { x: 180, y: 120, w: 24, h: 320 },
+      { x: 180, y: 120, w: 140, h: 24 },
+      // Central security maze & restricted chokepoints
+      { x: 340, y: 220, w: 24, h: 220 },
+      { x: 340, y: 220, w: 180, h: 24 },
+      { x: 460, y: 90, w: 24, h: 130 },
+      { x: 520, y: 340, w: 140, h: 24 },
+      // Right wing corridors
+      { x: 680, y: 140, w: 24, h: 280 },
+      { x: 680, y: 140, w: 140, h: 24 },
+      { x: 800, y: 260, w: 24, h: 180 }
+    ],
+    zones: [
+      { x: 20, y: 20, w: 160, h: 520, color: "#111720", label: "WEST CORRIDOR" },
+      { x: 180, y: 20, w: 500, h: 520, color: "#0e131b", label: "SECURITY WING" },
+      { x: 680, y: 20, w: 260, h: 520, color: "#111720", label: "NORTH EXIT" }
+    ],
+    guards: [
+      {
+        // Guard 1: Vertical corridor patroller in West/Central hall
+        waypoints: [
+          { x: 260, y: 180 },
+          { x: 260, y: 470 }
+        ],
+        speed: 95,
+        initialAngle: Math.PI / 2,
+        lookAngles: [Math.PI / 2, 0, Math.PI],
+        rotationSpeed: 2.2,
+        observationTime: 1.0
+      },
+      {
+        // Guard 2: Horizontal patroller in Central Security Wing
+        waypoints: [
+          { x: 420, y: 290 },
+          { x: 620, y: 290 }
+        ],
+        speed: 110,
+        initialAngle: 0,
+        lookAngles: [0, Math.PI / 2, Math.PI, -Math.PI / 2],
+        rotationSpeed: 2.8,
+        observationTime: 0.85
+      },
+      {
+        // Guard 3: L-shaped patrol guarding the North Exit approach
+        waypoints: [
+          { x: 750, y: 480 },
+          { x: 750, y: 210 },
+          { x: 880, y: 210 }
+        ],
+        speed: 105,
+        initialAngle: -Math.PI / 2,
+        lookAngles: [-Math.PI / 2, Math.PI, 0],
+        rotationSpeed: 2.5,
+        observationTime: 0.95
+      }
+    ]
+  }
+};
+
+function loadLevel(level) {
+  const config = LEVEL_CONFIGS[level] || LEVEL_CONFIGS[2];
+  walls = config.walls;
+  zones = config.zones;
+  exitZone = config.exitZone;
+  playerStart = config.playerStart;
+  guards = config.guards.map((template) => ({
     x: template.waypoints[0].x,
     y: template.waypoints[0].y,
     radius: 15,
@@ -67,16 +153,37 @@ function resetGuards() {
     observationTime: template.observationTime,
     lookAngles: template.lookAngles,
     lookIndex: 0,
-    state: "observing", // "patrol" | "rotating" | "observing"
+    state: "observing",
     timer: template.observationTime * 0.5,
     visionRange: 210,
-    visionSpread: Math.PI / 3, // 60-degree fan
+    visionSpread: Math.PI / 3,
     waypoints: template.waypoints,
-    targetIndex: 1
+    targetIndex: template.waypoints.length > 1 ? 1 : 0
   }));
+  resetPlayer();
 }
 
-resetGuards();
+// Player character
+const player = {
+  x: 100,
+  y: 280,
+  radius: 14,
+  speed: 220,
+  sneakSpeed: 120,
+  sneaking: false,
+  dangerLevel: 0,
+  angle: 0
+};
+
+function resetPlayer() {
+  player.x = playerStart.x;
+  player.y = playerStart.y;
+  player.angle = 0;
+  player.sneaking = false;
+  player.dangerLevel = 0;
+}
+
+loadLevel(currentLevel);
 
 // Keyboard input state
 const keys = {};
@@ -117,44 +224,11 @@ const btnCompleteRestart = document.getElementById("btn-complete-restart");
 const btnCompleteMenu = document.getElementById("btn-complete-menu");
 const levelOptionButtons = document.querySelectorAll(".level-option");
 
-// Level 1: Beginner-friendly stealth training environment
-const exitZone = { x: 860, y: 240, w: 60, h: 80 };
-
-const walls = [
-  // Outer perimeter
-  { x: 0, y: 0, w: canvas.width, h: WALL_THICKNESS },
-  { x: 0, y: canvas.height - WALL_THICKNESS, w: canvas.width, h: WALL_THICKNESS },
-  { x: 0, y: 0, w: WALL_THICKNESS, h: canvas.height },
-  { x: canvas.width - WALL_THICKNESS, y: 0, w: WALL_THICKNESS, h: canvas.height },
-
-  // Basic training cover walls
-  { x: 240, y: 120, w: 24, h: 140 },
-  { x: 240, y: 340, w: 24, h: 120 },
-  { x: 480, y: 200, w: 120, h: 24 },
-  { x: 480, y: 336, w: 120, h: 24 },
-  { x: 720, y: 100, w: 24, h: 140 },
-  { x: 720, y: 320, w: 24, h: 140 }
-];
-
-// Subtle floor zones to distinguish corridors and rooms
-const zones = [
-  { x: 20, y: 20, w: 220, h: 520, color: "#111720", label: "ENTRY" },
-  { x: 240, y: 20, w: 480, h: 520, color: "#0e131b", label: "TRAINING HALL" },
-  { x: 720, y: 20, w: 220, h: 520, color: "#111720", label: "EXIT ZONE" }
-];
-
-function resetPlayer() {
-  player.x = PLAYER_START.x;
-  player.y = PLAYER_START.y;
-  player.angle = 0;
-  player.sneaking = false;
-  player.dangerLevel = 0;
-}
+// Level layouts are loaded dynamically via loadLevel(currentLevel)
 
 function startGame() {
   gameState = "playing";
-  resetPlayer();
-  resetGuards();
+  loadLevel(currentLevel);
   mainMenu.classList.add("hidden");
   instructionsModal.classList.add("hidden");
   levelsModal.classList.add("hidden");
@@ -166,8 +240,7 @@ function startGame() {
 }
 
 function restartGame() {
-  resetPlayer();
-  resetGuards();
+  loadLevel(currentLevel);
   detectedModal.classList.add("hidden");
   levelCompleteModal.classList.add("hidden");
   if (gameState === "playing" || gameState === "detected" || gameState === "complete") {
