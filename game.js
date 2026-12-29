@@ -254,6 +254,7 @@ const hudTimerLabel = document.getElementById("hud-timer");
 const hudWarningLabel = document.getElementById("hud-warning");
 const detectedTitle = detectedModal.querySelector(".modal-title");
 const detectedSubtitle = detectedModal.querySelector(".game-subtitle");
+const detectedScoreLabel = document.getElementById("detected-score");
 
 const btnStart = document.getElementById("btn-start");
 const btnLevels = document.getElementById("btn-levels");
@@ -538,10 +539,22 @@ function updateTimerDisplay() {
   }
 }
 
+function calculateScore(completed) {
+  const startDist = Math.hypot(exitZone.x - playerStart.x, exitZone.y - playerStart.y);
+  const currentDist = Math.hypot(exitZone.x - player.x, exitZone.y - player.y);
+  const progress = startDist > 0 ? Math.max(0, Math.min(1, 1 - currentDist / startDist)) : 0;
+  const progressScore = Math.round(progress * 500);
+  const timeBonus = levelTimeRemaining !== null ? Math.round(levelTimeRemaining * 5) : 0;
+  const completionBonus = completed ? 500 : 0;
+  return progressScore + timeBonus + completionBonus;
+}
+
 function triggerLoseState(title, message) {
   gameState = "detected";
+  hudWarningLabel.classList.add("hidden");
   detectedTitle.textContent = title;
   detectedSubtitle.textContent = message;
+  detectedScoreLabel.textContent = `Final Score: ${calculateScore(false)}`;
   detectedModal.classList.remove("hidden");
 }
 
